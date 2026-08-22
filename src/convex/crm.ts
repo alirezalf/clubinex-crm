@@ -7,6 +7,7 @@
 
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { getMe, isAdminUser } from "./helpers";
 import { logAudit } from "./security";
 import { runWorkflows } from "./workflows";
@@ -404,6 +405,19 @@ export const updatePotential = mutation({
         entityId: id,
         details: `${existing.name}: ${stageLabel(existing.stage)} ← ${stage.label}`,
       });
+      // Track quota achievement: +amount when won, −amount when leaving won.
+      const delta =
+        args.stage === "won"
+          ? existing.amount
+          : existing.stage === "won"
+            ? -existing.amount
+            : 0;
+      if (delta !== 0) {
+        await ctx.runMutation(internal.advancedSales.adjustGoalAchieved, {
+          userId: existing.ownerId,
+          amount: delta,
+        });
+      }
     }
     return id;
   },
@@ -429,6 +443,19 @@ export const setStage = mutation({
       entityId: args.id,
       details: `${existing.name}: ${stageLabel(existing.stage)} ← ${stage.label}`,
     });
+    // Track quota achievement: +amount when won, −amount when leaving won.
+    const delta =
+      args.stage === "won"
+        ? existing.amount
+        : existing.stage === "won"
+          ? -existing.amount
+          : 0;
+    if (delta !== 0) {
+      await ctx.runMutation(internal.advancedSales.adjustGoalAchieved, {
+        userId: existing.ownerId,
+        amount: delta,
+      });
+    }
   },
 });
 

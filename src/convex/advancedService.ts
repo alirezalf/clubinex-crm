@@ -1,5 +1,10 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  mutation,
+  query,
+} from "./_generated/server";
+import { internal } from "./_generated/api";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { isAdminUser } from "./helpers";
 
@@ -163,12 +168,13 @@ export const deletePolicy = mutation({
   },
 });
 
-// Calculate SLA for a single ticket
-export const calculateTicketSLA = mutation({
+/**
+ * Internal: compute and store the SLA deadline for a ticket.
+ * No admin check — called automatically when a member creates a ticket.
+ */
+export const applySlaToTicket = internalMutation({
   args: { ticketId: v.id("tickets") },
   handler: async (ctx, args) => {
-    if (!(await isAdminUser(ctx))) throw new Error("Unauthorized");
-
     const ticket = await ctx.db.get(args.ticketId);
     if (!ticket) throw new Error("Ticket not found");
 
@@ -209,5 +215,16 @@ export const calculateTicketSLA = mutation({
         slaBreached: isBreached,
       });
     }
+  },
+});
+
+/** Public: admin can (re)calculate SLA for a ticket manually. */
+export const calculateTicketSLA = mutation({
+  args: { ticketId: v.id("tickets") },
+  handler: async (ctx, args) => {
+    if (!(await isAdminUser(ctx))) throw new Error("Unauthorized");
+    await ctx.runMutation(internal.advancedService.applySlaToTicket, {
+      ticketId: args.ticketId,
+    });
   },
 });

@@ -2,7 +2,7 @@
  * ماژول tickets.ts برای مدیریت بخش مرتبط
  * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
  */
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getMe, isAdminUser } from "./helpers";
@@ -43,6 +43,8 @@ export const listMine = query({
         latestReplyAt: replies.length
           ? Math.max(...replies.map((r) => r.createdAt))
           : undefined,
+        slaBreached:
+          t.slaDeadline !== undefined ? Date.now() > t.slaDeadline : false,
       });
     }
     return result;
@@ -85,7 +87,12 @@ export const listAll = query({
         .query("ticketReplies")
         .withIndex("by_ticket", (q) => q.eq("ticketId", t._id))
         .collect();
-      result.push({ ...t, replyCount: replies.length });
+      result.push({
+        ...t,
+        replyCount: replies.length,
+        slaBreached:
+          t.slaDeadline !== undefined ? Date.now() > t.slaDeadline : false,
+      });
     }
     return result;
   },
@@ -162,6 +169,10 @@ export const create = mutation({
       body,
       userId: me._id,
       email: me.email,
+    });
+    // SLA: compute the response deadline from the active SLA policies.
+    await ctx.scheduler.runAfter(0, internal.advancedService.applySlaToTicket, {
+      ticketId: id,
     });
     return id;
   },
@@ -263,6 +274,10 @@ export const setStatus = mutation({
     await ctx.db.patch(args.ticketId, {
       status: args.status,
       updatedAt: Date.now(),
+      slaBreached:
+        ticket.slaDeadline !== undefined
+          ? Date.now() > ticket.slaDeadline
+          : ticket.slaBreached,
     });
     await logAudit(ctx, {
       action: `ticket.${args.status}`,
@@ -270,6 +285,21 @@ export const setStatus = mutation({
       entityId: args.ticketId,
       details: ticket.subject,
     });
+
+    // Notification rule event (ticket_update) for the owner.
+    await ctx.runMutation(internal.inAppNotifications.triggerEvent, {
+      event: "ticket_update",
+      userId: ticket.userId,
+      dynamicData: { subject: ticket.subject, status: args.status },
+    });
+
+    // NPS/CSAT surveys configured with triggerEvent "ticket_closed".
+    if (args.status === "resolved" || args.status === "closed") {
+      await ctx.runMutation(internal.marketing.triggerSurveyNotifications, {
+        event: "ticket_closed",
+        userId: ticket.userId,
+      });
+    }
   },
 });
 

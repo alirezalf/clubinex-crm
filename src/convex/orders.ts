@@ -4,6 +4,7 @@
  */
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { getMe, isAdminUser } from "./helpers";
 import { logAudit } from "./security";
 
@@ -51,5 +52,16 @@ export const setStatus = mutation({
       entityId: id,
       details: `${order.productName} — ${order.total} تومان`,
     });
+
+    if (status === "paid") {
+      // Same side effects as a gateway payment (email, stock, invoice, ...).
+      await ctx.runMutation(internal.payments.onOrderPaid, { orderId: id });
+    } else {
+      await ctx.runMutation(internal.inAppNotifications.triggerEvent, {
+        event: "order_status",
+        userId: order.userId,
+        dynamicData: { status, productName: order.productName },
+      });
+    }
   },
 });

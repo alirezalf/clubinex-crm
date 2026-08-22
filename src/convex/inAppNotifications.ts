@@ -262,13 +262,14 @@ export const triggerEvent = internalMutation({
     userId: v.id("users"),
     dynamicData: v.optional(v.any()), // e.g. { orderId: "123", ticketSubject: "Support" }
   },
+  returns: v.boolean(), // true when an active rule fired (lets callers fall back)
   handler: async (ctx, args) => {
     const rule = await ctx.db
       .query("notificationRules")
       .withIndex("by_event", (q) => q.eq("event", args.event))
       .first();
 
-    if (!rule || !rule.isActive) return; // Event not configured or disabled
+    if (!rule || !rule.isActive) return false; // Event not configured or disabled
 
     let title = rule.templateTitle;
     let body = rule.templateBody;
@@ -308,6 +309,7 @@ export const triggerEvent = internalMutation({
         });
       }
     }
+    return true;
   },
 });
 

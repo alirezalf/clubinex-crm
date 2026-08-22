@@ -9,9 +9,8 @@ import {
   internalMutation,
   internalQuery,
   mutation,
-  query,
 } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { getMe } from "./helpers";
 import { logAudit } from "./security";
 
@@ -21,12 +20,6 @@ const LIVE_BASE = "https://payment.zarinpal.com";
 function zarinpalBase() {
   return process.env.ZARINPAL_SANDBOX === "true" ? SANDBOX_BASE : LIVE_BASE;
 }
-
-/** True when a merchant id is configured (real payments enabled). */
-export const isConfigured = query({
-  args: {},
-  handler: async () => Boolean(process.env.ZARINPAL_MERCHANT_ID),
-});
 
 // ---- internal helpers (actions have no direct db access) ----
 
@@ -111,6 +104,74 @@ export const findByAuthority = internalQuery({
   },
 });
 
+/**
+ * Internal: run every post-payment side effect exactly once for a paid
+ * order — confirmation email, notification rule, NPS/CSAT survey, stock
+ * decrement and automatic invoice creation.
+ */
+export const onOrderPaid = internalMutation({
+  args: {
+    orderId: v.id("orders"),
+    refId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const order = await ctx.db.get(args.orderId);
+    if (!order || order.status !== "paid") return;
+
+    const user = order.userId ? await ctx.db.get(order.userId) : null;
+
+    // 1) Order confirmation email (Resend, no-op without key).
+    await ctx.scheduler.runAfter(0, api.notifications.sendOrderConfirmation, {
+      email: user?.email ?? undefined,
+      productName: order.productName,
+      quantity: order.quantity,
+      total: order.total,
+      refId: args.refId,
+    });
+
+    // 2) Notification rule event (order_status).
+    await ctx.runMutation(internal.inAppNotifications.triggerEvent, {
+      event: "order_status",
+      userId: order.userId,
+      dynamicData: { status: "paid", productName: order.productName },
+    });
+
+    // 3) NPS/CSAT surveys configured with triggerEvent "order_paid".
+    await ctx.runMutation(internal.marketing.triggerSurveyNotifications, {
+      event: "order_paid",
+      userId: order.userId,
+    });
+
+    // 4) Decrement stock (only for inventory-tracked products).
+    const product = await ctx.db.get(order.productId);
+    if (product && product.stock !== undefined) {
+      await ctx.db.patch(product._id, {
+        stock: Math.max(0, product.stock - order.quantity),
+        updatedAt: Date.now(),
+      });
+    }
+
+    // 5) Auto-create the invoice (skip when one already exists for the order).
+    const invoices = await ctx.db.query("invoices").collect();
+    const alreadyInvoiced = invoices.some((i) => i.orderId === order._id);
+    if (!alreadyInvoiced) {
+      await ctx.db.insert("invoices", {
+        invoiceNumber: `F-${String(invoices.length + 1).padStart(4, "0")}`,
+        orderId: order._id,
+        userId: order.userId,
+        customerName:
+          user?.name ||
+          user?.email ||
+          `${order.productName} (${order.quantity} عدد)`,
+        total: order.total,
+        status: "paid",
+        paidAt: Date.now(),
+        createdAt: Date.now(),
+      });
+    }
+  },
+});
+
 /** Apply the gateway verdict: mark paid or cancelled + audit trail. */
 export const recordPaymentResult = internalMutation({
   args: {
@@ -133,6 +194,11 @@ export const recordPaymentResult = internalMutation({
         entity: "orders",
         entityId: args.orderId,
         details: `${order.productName} — ref: ${args.refId ?? "-"}`,
+      });
+      // Fire all post-payment side effects (email, stock, invoice, ...).
+      await ctx.runMutation(internal.payments.onOrderPaid, {
+        orderId: args.orderId,
+        refId: args.refId,
       });
     } else {
       await ctx.db.patch(args.orderId, { status: "cancelled" });
@@ -262,6 +328,8 @@ export const completeDemo = mutation({
       entityId: orderId,
       details: `${order.productName} — ${order.total} تومان`,
     });
+    // Same side effects as a real payment (email, stock, invoice, ...).
+    await ctx.runMutation(internal.payments.onOrderPaid, { orderId });
     return orderId;
   },
 });

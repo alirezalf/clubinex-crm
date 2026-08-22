@@ -1,9 +1,39 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getMe, isAdminUser } from "./helpers";
 import { logAudit } from "./security";
 
 // ---- SURVEYS ----
+
+/**
+ * Internal: notify a member to fill active surveys whose trigger event
+ * matches (e.g. "ticket_closed", "order_paid"). Called from the ticket and
+ * payment flows so NPS/CSAT surveys fire automatically.
+ */
+export const triggerSurveyNotifications = internalMutation({
+  args: { event: v.string(), userId: v.id("users") },
+  returns: v.number(), // how many surveys were fired
+  handler: async (ctx, args) => {
+    const surveys = await ctx.db.query("surveys").collect();
+    let fired = 0;
+    for (const survey of surveys) {
+      if (survey.status !== "active" || survey.triggerEvent !== args.event) {
+        continue;
+      }
+      await ctx.db.insert("inAppNotifications", {
+        userId: args.userId,
+        title: `نظرسنجی: ${survey.title}`,
+        body: "لطفاً با پاسخ به این نظرسنجی کوتاه، نظر خود را با ما در میان بگذارید.",
+        type: "survey",
+        link: `/s/${survey.slug ?? survey._id}`,
+        isRead: false,
+        createdAt: Date.now(),
+      });
+      fired += 1;
+    }
+    return fired;
+  },
+});
 
 export const listSurveys = query({
   args: {},

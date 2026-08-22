@@ -11,9 +11,14 @@ import {
   ChevronRight,
   ArrowRight,
   ArrowLeft,
+  Timer,
+  Play,
+  Square,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Id } from "@/convex/_generated/dataModel";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 export default function ProjectKanbanPage() {
   const { projectId } = useParams();
@@ -23,9 +28,25 @@ export default function ProjectKanbanPage() {
   const tasks = useQuery(api.productivity.listTasks, { projectId: id });
   const createTask = useMutation(api.productivity.createTask);
   const updateTask = useMutation(api.productivity.updateTaskStatus);
+  const timeEntries = useQuery(api.productivity.listTimeEntries, {});
+  const startTime = useMutation(api.productivity.startTimeEntry);
+  const stopTime = useMutation(api.productivity.stopTimeEntry);
+  const deleteTime = useMutation(api.productivity.deleteTimeEntry);
 
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [addingToCol, setAddingToCol] = useState<string | null>(null);
+
+  const projectTaskIds = new Set((tasks ?? []).map((t) => t._id));
+  const entries = (timeEntries ?? []).filter((e) =>
+    e.taskId ? projectTaskIds.has(e.taskId) : false,
+  );
+  const taskMinutes: Record<string, number> = {};
+  for (const e of entries) {
+    if (!e.taskId) continue;
+    taskMinutes[e.taskId] =
+      (taskMinutes[e.taskId] ?? 0) + (e.duration ?? 0);
+  }
+  const running = entries.find((e) => !e.endTime);
 
   if (project === undefined || tasks === undefined) {
     return (
@@ -101,6 +122,113 @@ export default function ProjectKanbanPage() {
             </p>
           </div>
         </div>
+
+        {/* time tracking */}
+        <Card className="bg-muted/30">
+          <CardContent className="space-y-4 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <Timer className="size-4 text-primary" />
+              زمان‌سنج وظایف
+              {running && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
+                  در حال اجرا
+                </span>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(tasks ?? []).map((task) => {
+                const isRunning = running?.taskId === task._id;
+                const total = taskMinutes[task._id] ?? 0;
+                return (
+                  <div
+                    key={task._id}
+                    className="flex items-center justify-between gap-3 rounded-xl border bg-background p-3 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{task.title}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {total > 0
+                          ? `${formatNumber(total)} دقیقه ثبت شده`
+                          : "زمانی ثبت نشده"}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={isRunning ? "outline" : "default"}
+                      className="shrink-0 gap-1"
+                      onClick={() => {
+                        if (isRunning && running) {
+                          void stopTime({ id: running._id });
+                        } else {
+                          void startTime({ taskId: task._id });
+                        }
+                      }}
+                    >
+                      {isRunning ? (
+                        <>
+                          <Square className="size-3.5" />
+                          توقف
+                        </>
+                      ) : (
+                        <>
+                          <Play className="size-3.5" />
+                          شروع
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                );
+              })}
+              {(tasks ?? []).length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  ابتدا یک وظیفه بسازید تا زمان‌سنج فعال شود.
+                </p>
+              )}
+            </div>
+
+            {entries.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border bg-background">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-right text-muted-foreground">
+                      <th className="p-2.5 font-medium">وظیفه</th>
+                      <th className="p-2.5 font-medium">شروع</th>
+                      <th className="p-2.5 font-medium">مدت</th>
+                      <th className="p-2.5 font-medium">عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.slice(0, 10).map((e) => (
+                      <tr key={e._id} className="border-b last:border-0">
+                        <td className="p-2.5">{e.taskTitle ?? "—"}</td>
+                        <td className="p-2.5 text-muted-foreground">
+                          {formatDateTime(e.startTime)}
+                        </td>
+                        <td className="p-2.5">
+                          {e.endTime
+                            ? `${formatNumber(e.duration ?? 0)} دقیقه`
+                            : "در حال اجرا"}
+                        </td>
+                        <td className="p-2.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            onClick={() => void deleteTime({ id: e._id })}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <div className="flex-1 flex gap-6 overflow-x-auto pb-4 pt-2">
           {columns.map((col, idx) => {

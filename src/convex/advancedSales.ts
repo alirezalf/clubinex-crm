@@ -1,6 +1,38 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { isoToJalali } from "./helpers";
+
+/**
+ * Internal: add (or subtract) an amount from the quota goals of a sales rep
+ * for the current Jalali month and quarter. Called when a potential is won
+ * (positive) or moves away from won (negative).
+ */
+export const adjustGoalAchieved = internalMutation({
+  args: { userId: v.id("users"), amount: v.number() },
+  handler: async (ctx, args) => {
+    if (args.amount === 0) return;
+    const now = new Date();
+    const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const { jy, jm } = isoToJalali(iso);
+    const monthKey = `${jy}-${String(jm).padStart(2, "0")}`;
+    const quarterKey = `${jy}-Q${Math.ceil(jm / 3)}`;
+
+    const goals = await ctx.db
+      .query("salesGoals")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+
+    for (const goal of goals) {
+      if (goal.period === monthKey || goal.period === quarterKey) {
+        await ctx.db.patch(goal._id, {
+          achievedAmount: Math.max(0, (goal.achievedAmount ?? 0) + args.amount),
+          updatedAt: Date.now(),
+        });
+      }
+    }
+  },
+});
 
 // --- Quotas & Goals ---
 export const getGoals = query({

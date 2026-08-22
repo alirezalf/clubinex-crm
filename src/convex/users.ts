@@ -9,6 +9,7 @@ import {
 } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query, QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { getMe, isAdminUser } from "./helpers";
 import { logAudit } from "./security";
 
@@ -113,6 +114,13 @@ export const adminCreateUser = mutation({
       entity: "users",
       entityId: newUserId,
       details: `کاربر جدید: ${args.name} با نقش ${args.role}`,
+    });
+
+    // Fire the "user_signup" notification rule (welcome message) if configured.
+    await ctx.runMutation(internal.inAppNotifications.triggerEvent, {
+      event: "user_signup",
+      userId: newUserId,
+      dynamicData: { name: args.name },
     });
 
     return newUserId;
