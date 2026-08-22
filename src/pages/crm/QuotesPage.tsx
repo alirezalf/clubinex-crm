@@ -24,6 +24,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Printer,
   Search,
   ShieldAlert,
   Trash2,
@@ -31,6 +32,7 @@ import {
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { QuoteDialog } from "./quotes/QuoteDialog";
+import { PrintPreviewDialog, type PrintItem } from "@/components/PrintPreviewDialog";
 import {
   type QuoteForm,
   EMPTY_QUOTE,
@@ -72,6 +74,7 @@ function QuotesConsole() {
   const removeQuote = useMutation(api.sales.removeQuote);
   const convertToInvoice = useMutation(api.sales.generateInvoiceFromQuote);
   const [converting, setConverting] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<PrintItem | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -304,6 +307,52 @@ function QuotesConsole() {
                           variant="ghost"
                           size="icon-sm"
                           className="size-8 rounded-full text-primary"
+                          title="چاپ / پیش‌نمایش"
+                          onClick={() => {
+                            const statusLabel = QUOTE_STATUSES.find((s) => s.key === q.status)?.label ?? q.status;
+                            setPreviewItem({
+                              type: "quote",
+                              number: q.quoteNumber,
+                              name: q.name,
+                              accountName: q.accountName ?? undefined,
+                              total: q.total,
+                              status: q.status,
+                              statusLabel,
+                              createdAt: formatDateTime(q.createdAt),
+                              validUntil: q.validUntil ?? undefined,
+                              notes: q.notes ?? undefined,
+                            });
+                          }}
+                        >
+                          <Printer className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 rounded-full text-primary"
+                          title="چاپ / پیش‌نمایش"
+                          onClick={() => {
+                            const statusLabel = QUOTE_STATUSES.find((s) => s.key === q.status)?.label ?? q.status;
+                            setPreviewItem({
+                              type: "quote",
+                              number: q.quoteNumber,
+                              name: q.name,
+                              accountName: q.accountName ?? undefined,
+                              total: q.total,
+                              status: q.status,
+                              statusLabel,
+                              createdAt: formatDateTime(q.createdAt),
+                              validUntil: q.validUntil ?? undefined,
+                              notes: q.notes ?? undefined,
+                            });
+                          }}
+                        >
+                          <Printer className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 rounded-full text-primary"
                           title="تبدیل به فاکتور"
                           disabled={converting === q._id}
                           onClick={() => handleConvert(q)}
@@ -350,6 +399,12 @@ function QuotesConsole() {
         handleSave={handleSave}
         accounts={accounts}
         potentials={potentials}
+      />
+
+      <PrintPreviewDialog
+        open={!!previewItem}
+        onOpenChange={(v) => { if (!v) setPreviewItem(null); }}
+        item={previewItem}
       />
     </AppShell>
   );

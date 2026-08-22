@@ -40,7 +40,7 @@ export const get = query({
   },
 });
 
-/** Posts with every comment embedded, newest posts first. */
+/** Posts with every comment embedded, newest posts first (all). */
 export const listWithComments = query({
   args: {},
   handler: async (ctx) => {
@@ -71,6 +71,52 @@ export const listWithComments = query({
         authorName: c.authorName || names.get(c.authorId) || "عضو Clubinex",
       })),
     }));
+  },
+});
+
+/** Paginated posts with comments (newest first). */
+export const listWithCommentsPaginated = query({
+  args: {
+    page: v.number(),
+    pageSize: v.number(),
+  },
+  handler: async (ctx, { page, pageSize }) => {
+    const allPosts = await ctx.db.query("posts").order("desc").collect();
+    const total = allPosts.length;
+    const offset = Math.max(0, page * pageSize);
+    const posts = allPosts.slice(offset, offset + pageSize);
+
+    const comments = await ctx.db.query("comments").order("asc").collect();
+
+    const byPost = new Map<string, (typeof comments)[number][]>();
+    for (const c of comments) {
+      const arr = byPost.get(c.postId) ?? [];
+      arr.push(c);
+      byPost.set(c.postId, arr);
+    }
+
+    const userIds = new Set<string>();
+    for (const p of posts) userIds.add(p.authorId);
+    for (const c of comments) userIds.add(c.authorId);
+    const names = new Map<string, string>();
+    for (const id of userIds) {
+      const u = await ctx.db.get(id as Id<"users">);
+      names.set(id, u?.name || u?.email || "عضو Clubinex");
+    }
+
+    return {
+      posts: posts.map((p) => ({
+        ...p,
+        authorName: p.authorName || names.get(p.authorId) || "عضو Clubinex",
+        comments: (byPost.get(p._id) ?? []).map((c) => ({
+          ...c,
+          authorName: c.authorName || names.get(c.authorId) || "عضو Clubinex",
+        })),
+      })),
+      total,
+      page,
+      pageSize,
+    };
   },
 });
 

@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { relativeDay } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
-import { Loader2, MessageCircle, PenLine, Send, Trash2 } from "lucide-react";
+import { Loader2, MessageCircle, PenLine, Send, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -27,7 +27,12 @@ import { toast } from "sonner";
 export default function Community() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const feed = useQuery(api.posts.listWithComments);
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 10;
+  const paged = useQuery(api.posts.listWithCommentsPaginated, { page, pageSize: PAGE_SIZE });
+  const feed = paged?.posts ?? [];
+  const totalPosts = paged?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalPosts / PAGE_SIZE));
   const createPost = useMutation(api.posts.create);
   const removePost = useMutation(api.posts.remove);
   const addComment = useMutation(api.comments.create);
@@ -301,6 +306,50 @@ export default function Community() {
           })
         )}
       </div>
+
+      {totalPosts > PAGE_SIZE && (
+        <div className="flex items-center justify-center gap-2 pt-4">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full"
+            disabled={page === 0}
+            onClick={() => setPage(0)}
+          >
+            <ChevronsRight className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full"
+            disabled={page === 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+          <span className="px-3 text-sm text-muted-foreground">
+            صفحه {page + 1} از {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full"
+            disabled={page >= totalPages - 1}
+            onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full"
+            disabled={page >= totalPages - 1}
+            onClick={() => setPage(totalPages - 1)}
+          >
+            <ChevronsLeft className="size-4" />
+          </Button>
+        </div>
+      )}
 
       {/* compose dialog */}
       <Dialog open={composeOpen} onOpenChange={setComposeOpen}>

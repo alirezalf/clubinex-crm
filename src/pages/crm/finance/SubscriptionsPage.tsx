@@ -133,11 +133,13 @@ export default function SubscriptionsPage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              اشتراک‌ها (Subscriptions)
+            <p className="text-sm font-semibold text-primary">فروش و مالی</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">
+              اشتراک‌ها
             </h1>
             <p className="text-muted-foreground mt-1">
-              مدیریت مشتریان دارای حق اشتراک دوره‌ای
+              مدیریت مشتریان دارای حق اشتراک دوره‌ای. اشتراک‌ها به کاربران باشگاه متصل هستند
+              و پرداخت‌های دوره‌ای آنها را ردیابی می‌کنند.
             </p>
           </div>
           <Dialog
@@ -264,6 +266,61 @@ export default function SubscriptionsPage() {
           </Dialog>
         </div>
 
+        {/* Summary */}
+        {subs.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Card>
+              <CardContent className="flex items-center gap-3 p-4">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                  <Repeat className="size-5" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">اشتراک‌های فعال</div>
+                  <div className="text-lg font-bold">{subs.filter((s: any) => s.status === "active").length}</div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="flex items-center gap-3 p-4">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+                  <Repeat className="size-5" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">بدهکار / تاخیر</div>
+                  <div className="text-lg font-bold">{subs.filter((s: any) => s.status === "past_due").length}</div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="flex items-center gap-3 p-4">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Repeat className="size-5" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">درآمد ماهانه</div>
+                  <div className="text-lg font-bold">
+                    {subs
+                      .filter((s: any) => s.status === "active")
+                      .reduce((sum: number, s: any) => sum + (s.amount || 0), 0)
+                      .toLocaleString()}
+                    {' '}تومان
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Guide */}
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
+          <p className="font-bold text-primary">📌 راهنمای اشتراک‌ها</p>
+          <p className="mt-1 text-muted-foreground">
+            این بخش برای ردیابی اشتراک‌های دوره‌ای مشتریان استفاده می‌شود. هر اشتراک به یک کاربر باشگاه متصل است
+            و شامل نام طرح، مبلغ، دوره پرداخت و تاریخ پایان دوره می‌شود. از این بخش می‌توانید اشتراک‌های منقضی‌شده
+            یا بدهکار را شناسایی و پیگیری کنید. این اطلاعات در گزارش‌های مالی و صفحه مدیریت کاربران نمایش داده می‌شود.
+          </p>
+        </div>
+
         <Card>
           <CardContent className="p-0">
             {subs.length === 0 ? (
@@ -275,19 +332,19 @@ export default function SubscriptionsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>مشتری</TableHead>
-                    <TableHead>طرح</TableHead>
-                    <TableHead>دوره</TableHead>
-                    <TableHead>مبلغ (تومان)</TableHead>
-                    <TableHead>وضعیت</TableHead>
-                    <TableHead>پایان دوره</TableHead>
-                    <TableHead className="text-left">عملیات</TableHead>
+                    <TableHead className="text-center">مشتری</TableHead>
+                    <TableHead className="text-center">طرح</TableHead>
+                    <TableHead className="text-center">دوره</TableHead>
+                    <TableHead className="text-center">مبلغ (تومان)</TableHead>
+                    <TableHead className="text-center">وضعیت</TableHead>
+                    <TableHead className="text-center">پایان دوره</TableHead>
+                    <TableHead className="text-center">عملیات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {subs.map((s: any) => (
-                    <TableRow key={s._id}>
-                      <TableCell className="font-medium">
+                    <TableRow key={s._id} className="text-center">
+                      <TableCell className="font-medium text-center">
                         {s.customerName}
                       </TableCell>
                       <TableCell>{s.planName}</TableCell>

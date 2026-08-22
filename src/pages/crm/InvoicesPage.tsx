@@ -32,6 +32,7 @@ import {
   FileSpreadsheet,
   Loader2,
   Plus,
+  Printer,
   Receipt,
   Search,
   ShieldAlert,
@@ -39,6 +40,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { PrintPreviewDialog, type PrintItem } from "@/components/PrintPreviewDialog";
 
 const INVOICE_STATUSES = [
   { key: "draft", label: "پیشنویس" },
@@ -96,6 +98,7 @@ function InvoicesConsole() {
   const [status, setStatus] = useState("draft");
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [previewItem, setPreviewItem] = useState<PrintItem | null>(null);
 
   // Vtiger list-view toolbar: search + status filter
   const [q, setQ] = useState("");
@@ -349,7 +352,28 @@ function InvoicesConsole() {
                       {formatDateTime(inv.createdAt)}
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="flex justify-center">
+                      <div className="flex justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 rounded-full text-primary"
+                          title="چاپ / پیش‌نمایش"
+                          onClick={() => {
+                            const statusLabel = INVOICE_STATUSES.find((s) => s.key === inv.status)?.label ?? inv.status;
+                            setPreviewItem({
+                              type: "invoice",
+                              number: inv.invoiceNumber,
+                              name: inv.customerName,
+                              accountName: inv.customerName,
+                              total: inv.total,
+                              status: inv.status,
+                              statusLabel,
+                              createdAt: formatDateTime(inv.createdAt),
+                            });
+                          }}
+                        >
+                          <Printer className="size-3.5" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -447,6 +471,12 @@ function InvoicesConsole() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <PrintPreviewDialog
+        open={!!previewItem}
+        onOpenChange={(v) => { if (!v) setPreviewItem(null); }}
+        item={previewItem}
+      />
     </AppShell>
   );
 }

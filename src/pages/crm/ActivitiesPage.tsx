@@ -21,6 +21,10 @@ import { useMutation, useQuery } from "convex/react";
 import {
   AlarmClock,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Pencil,
   Plus,
   ShieldAlert,
@@ -81,6 +85,9 @@ function ActivitiesConsole() {
   const filtered = activities.filter(
     (a) => filter === "all" || a.type === filter,
   );
+  const ACTIVITY_PAGE_SIZE = 15;
+  const [activityPage, setActivityPage] = useState(0);
+
   const overdue = filtered.filter(
     (a) => a.status !== "completed" && a.dueAt < now,
   );
@@ -91,6 +98,19 @@ function ActivitiesConsole() {
     (a) => a.status !== "completed" && a.dueAt > now + day,
   );
   const done = filtered.filter((a) => a.status === "completed");
+
+  // Combine groups for paginated display
+  const allGrouped = [
+    ...overdue.map((a) => ({ ...a, _group: "⚠️ عقب افتاده" })),
+    ...today.map((a) => ({ ...a, _group: "امروز" })),
+    ...upcoming.map((a) => ({ ...a, _group: "پیش رو" })),
+    ...done.map((a) => ({ ...a, _group: "انجام شده" })),
+  ];
+  const totalActivityPages = Math.max(1, Math.ceil(allGrouped.length / ACTIVITY_PAGE_SIZE));
+  const paginatedActivities = allGrouped.slice(
+    activityPage * ACTIVITY_PAGE_SIZE,
+    (activityPage + 1) * ACTIVITY_PAGE_SIZE,
+  );
 
   const openNew = () => {
     setEditing(null);
@@ -255,26 +275,6 @@ function ActivitiesConsole() {
     );
   };
 
-  const renderGroup = ({
-    title,
-    items,
-  }: {
-    title: string;
-    items: typeof activities;
-  }) =>
-    items.length > 0 ? (
-      <div className="mb-6">
-        <h3 className="mb-2 text-sm font-bold text-muted-foreground">
-          {title}
-        </h3>
-        <div className="space-y-2.5">
-          {items.map((a) => (
-            <ActivityRow key={a._id} a={a} />
-          ))}
-        </div>
-      </div>
-    ) : null;
-
   return (
     <AppShell>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -321,10 +321,49 @@ function ActivitiesConsole() {
         </div>
       ) : (
         <>
-          {renderGroup({ title: "⚠️ عقب افتاده", items: overdue })}
-          {renderGroup({ title: "امروز", items: today })}
-          {renderGroup({ title: "پیش رو", items: upcoming })}
-          {renderGroup({ title: "انجام شده", items: done })}
+          {(() => {
+            // Group paginated items by their group label
+            const groups: { title: string; items: typeof paginatedActivities }[] = [];
+            let currentGroup = "";
+            for (const item of paginatedActivities) {
+              if (item._group !== currentGroup) {
+                currentGroup = item._group;
+                groups.push({ title: currentGroup, items: [] });
+              }
+              groups[groups.length - 1].items.push(item);
+            }
+            return groups.map((g) => (
+              <div key={g.title} className="mb-6">
+                <h3 className="mb-2 text-sm font-bold text-muted-foreground">
+                  {g.title}
+                </h3>
+                <div className="space-y-2.5">
+                  {g.items.map((a) => (
+                    <ActivityRow key={a._id} a={a} />
+                  ))}
+                </div>
+              </div>
+            ));
+          })()}
+          {allGrouped.length > ACTIVITY_PAGE_SIZE && (
+            <div className="flex items-center justify-center gap-2 pt-4">
+              <Button variant="outline" size="icon-sm" className="rounded-full" disabled={activityPage === 0} onClick={() => setActivityPage(0)}>
+                <ChevronsRight className="size-4" />
+              </Button>
+              <Button variant="outline" size="icon-sm" className="rounded-full" disabled={activityPage === 0} onClick={() => setActivityPage((p) => Math.max(0, p - 1))}>
+                <ChevronRight className="size-4" />
+              </Button>
+              <span className="px-3 text-sm text-muted-foreground">
+                صفحه {activityPage + 1} از {totalActivityPages}
+              </span>
+              <Button variant="outline" size="icon-sm" className="rounded-full" disabled={activityPage >= totalActivityPages - 1} onClick={() => setActivityPage((p) => Math.min(totalActivityPages - 1, p + 1))}>
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button variant="outline" size="icon-sm" className="rounded-full" disabled={activityPage >= totalActivityPages - 1} onClick={() => setActivityPage(totalActivityPages - 1)}>
+                <ChevronsLeft className="size-4" />
+              </Button>
+            </div>
+          )}
         </>
       )}
 

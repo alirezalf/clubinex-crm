@@ -125,16 +125,24 @@ export default function ExpensesPage() {
     return map[cat] || cat;
   };
 
+  const totalExpenses = expenses.reduce((sum: number, e: any) => sum + (e.amount || 0), 0);
+  const categories: Record<string, number> = {};
+  for (const e of expenses) {
+    categories[e.category] = (categories[e.category] || 0) + e.amount;
+  }
+
   return (
     <AppShell>
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              هزینه‌ها (Expenses)
+            <p className="text-sm font-semibold text-primary">فروش و مالی</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">
+              هزینه‌ها
             </h1>
             <p className="text-muted-foreground mt-1">
-              مدیریت پرداختی‌های خرد و هزینه‌های جاری شرکت
+              مدیریت و ردیابی هزینه‌های جاری شرکت شامل دفتر، بازاریابی، سفر و نرم‌افزار.
+              هزینه‌ها در گزارش سود و زیان و پیش‌بینی مالی لحاظ می‌شوند.
             </p>
           </div>
           <Dialog
@@ -232,6 +240,57 @@ export default function ExpensesPage() {
           </Dialog>
         </div>
 
+        {/* Summary */}
+        {expenses.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Card>
+              <CardContent className="flex items-center gap-3 p-4">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600">
+                  <Receipt className="size-5" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">کل هزینه‌ها</div>
+                  <div className="text-lg font-bold">{totalExpenses.toLocaleString()} تومان</div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="flex items-center gap-3 p-4">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Receipt className="size-5" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">تعداد ثبت‌ها</div>
+                  <div className="text-lg font-bold">{expenses.length}</div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="mb-1 text-xs text-muted-foreground">پرتکرارترین دسته</div>
+                <div className="text-lg font-bold">
+                  {Object.entries(categories)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 1)
+                    .map(([cat]) => getCategoryLabel(cat))
+                    .join('') || '—'}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Guide */}
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
+          <p className="font-bold text-primary">📌 راهنمای ثبت هزینه‌ها</p>
+          <p className="mt-1 text-muted-foreground">
+            هزینه‌های خرد شرکت را در این بخش ثبت کنید: لوازم تحریر و دفتر (دفتر و تجهیزات)،
+            هزینه‌های تبلیغات و بازاریابی، سفرهای کاری و ماموریت، اشتراک نرم‌افزار و سرور،
+            و سایر هزینه‌ها. هر هزینه شامل عنوان، مبلغ، دسته‌بندی، تاریخ شمسی و توضیحات است.
+            این اطلاعات در گزارش‌های مالی، پیش‌بینی سود و زیان و صفحه حسابداری نمایش داده می‌شود.
+          </p>
+        </div>
+
         <Card>
           <CardContent className="p-0">
             {expenses.length === 0 ? (
@@ -243,17 +302,17 @@ export default function ExpensesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>تاریخ</TableHead>
-                    <TableHead>عنوان</TableHead>
-                    <TableHead>دسته‌بندی</TableHead>
-                    <TableHead>مبلغ (تومان)</TableHead>
-                    <TableHead>ثبت کننده</TableHead>
-                    <TableHead className="text-left">عملیات</TableHead>
+                    <TableHead className="text-center">تاریخ</TableHead>
+                    <TableHead className="text-center">عنوان</TableHead>
+                    <TableHead className="text-center">دسته‌بندی</TableHead>
+                    <TableHead className="text-center">مبلغ (تومان)</TableHead>
+                    <TableHead className="text-center">ثبت کننده</TableHead>
+                    <TableHead className="text-center">عملیات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {expenses.map((exp: any) => (
-                    <TableRow key={exp._id}>
+                    <TableRow key={exp._id} className="text-center">
                       <TableCell
                         dir="ltr"
                         className="text-right whitespace-nowrap text-muted-foreground"

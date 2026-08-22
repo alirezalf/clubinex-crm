@@ -651,10 +651,6 @@ export function AppShell({
           </nav>
 
           <div className="mt-4 space-y-3 border-t border-white/60 pt-4 dark:border-white/10">
-            <div className="flex items-center justify-between px-2">
-              {}
-              <div className={cn(collapsed && "mx-auto")}><ThemeToggle /></div>
-            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1034,7 +1030,7 @@ export function AppShell({
                     <Settings className="size-5" />
                   </Button>
                 )}
-                <ThemeToggle className="lg:hidden" />
+                <ThemeToggle />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
