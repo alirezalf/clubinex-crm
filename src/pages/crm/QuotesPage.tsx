@@ -330,29 +330,6 @@ function QuotesConsole() {
                           variant="ghost"
                           size="icon-sm"
                           className="size-8 rounded-full text-primary"
-                          title="چاپ / پیش‌نمایش"
-                          onClick={() => {
-                            const statusLabel = QUOTE_STATUSES.find((s) => s.key === q.status)?.label ?? q.status;
-                            setPreviewItem({
-                              type: "quote",
-                              number: q.quoteNumber,
-                              name: q.name,
-                              accountName: q.accountName ?? undefined,
-                              total: q.total,
-                              status: q.status,
-                              statusLabel,
-                              createdAt: formatDateTime(q.createdAt),
-                              validUntil: q.validUntil ?? undefined,
-                              notes: q.notes ?? undefined,
-                            });
-                          }}
-                        >
-                          <Printer className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="size-8 rounded-full text-primary"
                           title="تبدیل به فاکتور"
                           disabled={converting === q._id}
                           onClick={() => handleConvert(q)}
