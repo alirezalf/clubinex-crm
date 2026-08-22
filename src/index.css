@@ -777,3 +777,23 @@
 .midnight .border-white\/70 {
   border-color: oklch(1 0 0 / 0.14);
 }
+
+/* Print-only report area: when printing, only the report is visible. */
+#print-report {
+  display: none;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-report,
+  #print-report * {
+    visibility: visible;
+  }
+  #print-report {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 16px;
+  }
+}

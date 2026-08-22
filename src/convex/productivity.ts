@@ -31,6 +31,90 @@ export const getProject = query({
   },
 });
 
+/**
+ * Shared enrichment: pulls in the linked account, source opportunity,
+ * task progress, tracked time and linked documents for a project.
+ */
+async function enrichProject(ctx: any, project: any) {
+  const tasks = await ctx.db
+    .query("projectTasks")
+    .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
+    .collect();
+
+  const account = project.accountId
+    ? await ctx.db.get(project.accountId)
+    : null;
+  const potential = project.potentialId
+    ? await ctx.db.get(project.potentialId)
+    : null;
+  const owner = await ctx.db.get(project.ownerId);
+
+  // Sum tracked minutes across the project's tasks.
+  let trackedMinutes = 0;
+  if (tasks.length > 0) {
+    const entries = await ctx.db.query("timeEntries").collect();
+    const taskIds = new Set(tasks.map((t: any) => t._id));
+    for (const e of entries) {
+      if (e.taskId && taskIds.has(e.taskId)) {
+        trackedMinutes += e.duration ?? 0;
+      }
+    }
+  }
+
+  const documents = await ctx.db
+    .query("documents")
+    .filter((q: any) => q.eq(q.field("relatedTo"), `project:${project._id}`))
+    .collect();
+
+  const counts: Record<string, number> = { todo: 0, in_progress: 0, review: 0, done: 0 };
+  for (const t of tasks) counts[t.status] = (counts[t.status] ?? 0) + 1;
+
+  return {
+    ...project,
+    ownerName: owner?.name ?? owner?.email ?? "—",
+    accountName: account?.name ?? null,
+    potentialName: potential?.name ?? null,
+    potentialAmount: potential?.amount ?? null,
+    taskCounts: counts,
+    totalTasks: tasks.length,
+    doneTasks: counts.done ?? 0,
+    trackedMinutes,
+    documentsCount: documents.length,
+  };
+}
+
+/** Enriched overview of every project the user can see (for the list page). */
+export const listProjectsOverview = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await getMe(ctx);
+    if (!me) return [];
+    let projects;
+    if (await isAdminUser(ctx)) {
+      projects = await ctx.db.query("projects").order("desc").collect();
+    } else {
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", me._id))
+        .order("desc")
+        .collect();
+    }
+    const out = [];
+    for (const p of projects) out.push(await enrichProject(ctx, p));
+    return out;
+  },
+});
+
+/** Enriched overview of a single project (for the kanban header + PDF). */
+export const getProjectOverview = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, { projectId }) => {
+    const project = await ctx.db.get(projectId);
+    if (!project) return null;
+    return await enrichProject(ctx, project);
+  },
+});
+
 export const createProject = mutation({
   args: {
     name: v.string(),
@@ -41,6 +125,10 @@ export const createProject = mutation({
       v.literal("on_hold"),
       v.literal("completed"),
     ),
+    accountId: v.optional(v.id("accounts")),
+    potentialId: v.optional(v.id("potentials")),
+    startDate: v.optional(v.number()),
+    dueDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const me = await getMe(ctx);
@@ -51,6 +139,10 @@ export const createProject = mutation({
       name: args.name,
       description: args.description,
       status: args.status,
+      accountId: args.accountId,
+      potentialId: args.potentialId,
+      startDate: args.startDate,
+      dueDate: args.dueDate,
       ownerId: me._id,
       createdAt: now,
       updatedAt: now,
@@ -64,6 +156,70 @@ export const createProject = mutation({
     });
 
     return id;
+  },
+});
+
+/** Update project details (name, status, description, links, dates). */
+export const updateProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+    name: v.string(),
+    description: v.optional(v.string()),
+    status: v.union(
+      v.literal("planning"),
+      v.literal("active"),
+      v.literal("on_hold"),
+      v.literal("completed"),
+    ),
+    accountId: v.optional(v.id("accounts")),
+    potentialId: v.optional(v.id("potentials")),
+    startDate: v.optional(v.number()),
+    dueDate: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const me = await getMe(ctx);
+    if (!me) throw new Error("Unauthorized");
+    const { projectId, ...fields } = args;
+    const existing = await ctx.db.get(projectId);
+    if (!existing) throw new Error("پروژه یافت نشد");
+    await ctx.db.patch(projectId, { ...fields, updatedAt: Date.now() });
+    await logAudit(ctx, {
+      action: "project.updated",
+      entity: "projects",
+      entityId: projectId,
+      details: fields.name,
+    });
+    return projectId;
+  },
+});
+
+/** Delete a project along with its tasks and related time entries. */
+export const deleteProject = mutation({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, { projectId }) => {
+    const me = await getMe(ctx);
+    if (!me) throw new Error("Unauthorized");
+    const project = await ctx.db.get(projectId);
+    if (!project) throw new Error("پروژه یافت نشد");
+
+    const tasks = await ctx.db
+      .query("projectTasks")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
+    const taskIds = new Set(tasks.map((t) => t._id));
+    const entries = await ctx.db.query("timeEntries").collect();
+    for (const e of entries) {
+      if (e.taskId && taskIds.has(e.taskId)) await ctx.db.delete(e._id);
+    }
+    for (const t of tasks) await ctx.db.delete(t._id);
+    await ctx.db.delete(projectId);
+
+    await logAudit(ctx, {
+      action: "project.deleted",
+      entity: "projects",
+      entityId: projectId,
+      details: project.name,
+    });
   },
 });
 
@@ -193,6 +349,7 @@ export const uploadDocument = mutation({
       v.literal("signed"),
       v.literal("archived"),
     ),
+    projectId: v.optional(v.id("projects")),
   },
   handler: async (ctx, args) => {
     const me = await getMe(ctx);
@@ -203,6 +360,7 @@ export const uploadDocument = mutation({
       title: args.title,
       description: args.description,
       status: args.status,
+      relatedTo: args.projectId ? `project:${args.projectId}` : undefined,
       uploadedBy: me._id,
       createdAt: now,
       updatedAt: now,

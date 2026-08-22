@@ -5,6 +5,7 @@ import { AppShell } from "@/layouts/AppShell";
 import { useParams, Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Loader2,
   Plus,
@@ -15,16 +16,33 @@ import {
   Play,
   Square,
   Trash2,
+  Printer,
+  Info,
+  Building2,
+  Target,
+  FileText,
+  Clock3,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Id } from "@/convex/_generated/dataModel";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { toFaDigits, formatJalali } from "@/lib/jalali";
+import { ProjectPdfExportDialog } from "@/components/ProjectPdfExportDialog";
+
+const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
+  planning: { label: "در حال برنامه‌ریزی", cls: "bg-amber-500/15 text-amber-700 border-amber-500/30" },
+  active: { label: "فعال (در حال اجرا)", cls: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" },
+  on_hold: { label: "متوقف شده", cls: "bg-rose-500/15 text-rose-700 border-rose-500/30" },
+  completed: { label: "تکمیل شده", cls: "bg-sky-500/15 text-sky-700 border-sky-500/30" },
+};
 
 export default function ProjectKanbanPage() {
   const { projectId } = useParams();
   const id = projectId as Id<"projects">;
 
-  const project = useQuery(api.productivity.getProject, { projectId: id });
+  const overview = useQuery(api.productivity.getProjectOverview, {
+    projectId: id,
+  });
   const tasks = useQuery(api.productivity.listTasks, { projectId: id });
   const createTask = useMutation(api.productivity.createTask);
   const updateTask = useMutation(api.productivity.updateTaskStatus);
@@ -35,6 +53,7 @@ export default function ProjectKanbanPage() {
 
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [addingToCol, setAddingToCol] = useState<string | null>(null);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const projectTaskIds = new Set((tasks ?? []).map((t) => t._id));
   const entries = (timeEntries ?? []).filter((e) =>
@@ -43,12 +62,11 @@ export default function ProjectKanbanPage() {
   const taskMinutes: Record<string, number> = {};
   for (const e of entries) {
     if (!e.taskId) continue;
-    taskMinutes[e.taskId] =
-      (taskMinutes[e.taskId] ?? 0) + (e.duration ?? 0);
+    taskMinutes[e.taskId] = (taskMinutes[e.taskId] ?? 0) + (e.duration ?? 0);
   }
   const running = entries.find((e) => !e.endTime);
 
-  if (project === undefined || tasks === undefined) {
+  if (overview === undefined || tasks === undefined) {
     return (
       <AppShell>
         <div className="flex h-64 items-center justify-center">
@@ -58,13 +76,26 @@ export default function ProjectKanbanPage() {
     );
   }
 
-  if (project === null) {
+  if (overview === null) {
     return (
       <AppShell>
         <div className="text-center py-12">پروژه یافت نشد</div>
       </AppShell>
     );
   }
+
+  const project = overview;
+  const status = STATUS_LABELS[project.status] ?? STATUS_LABELS.planning;
+  const totalTasks = project.totalTasks ?? 0;
+  const doneTasks = project.doneTasks ?? 0;
+  const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const trackedMinutes = project.trackedMinutes ?? 0;
+  const minutesLabel =
+    trackedMinutes > 0
+      ? trackedMinutes >= 60
+        ? `${toFaDigits(Math.floor(trackedMinutes / 60))} ساعت و ${toFaDigits(Math.round(trackedMinutes % 60))} دقیقه`
+        : `${toFaDigits(trackedMinutes)} دقیقه`
+      : "—";
 
   const columns = [
     { id: "todo", title: "برای انجام (To Do)" },
@@ -107,21 +138,133 @@ export default function ProjectKanbanPage() {
   return (
     <AppShell>
       <div className="space-y-6 h-full flex flex-col">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/crm/projects">
-              <ChevronRight className="size-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              {project.name}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              مدیریت وظایف پروژه به روش کانبان
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/crm/projects">
+                <ChevronRight className="size-5" />
+              </Link>
+            </Button>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight">
+                  {project.name}
+                </h1>
+                <Badge variant="outline" className={`rounded-lg ${status.cls}`}>
+                  {status.label}
+                </Badge>
+              </div>
+              <p className="text-muted-foreground text-sm mt-0.5">
+                مدیریت وظایف پروژه به روش کانبان
+                {project.potentialName
+                  ? ` · تبدیل‌شده از فرصت فروش «${project.potentialName}»`
+                  : ""}
+              </p>
+            </div>
           </div>
+          <Button variant="outline" onClick={() => setPdfOpen(true)} className="gap-2">
+            <Printer className="size-4" />
+            خروجی PDF / چاپ
+          </Button>
         </div>
+
+        {/* Connection + progress panel */}
+        <Card className="bg-muted/30">
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Info className="size-4 text-primary" />
+              <span className="font-semibold">اتصالات پروژه</span>
+              <span className="text-xs text-muted-foreground">
+                این پروژه با این بخش‌های سیستم در ارتباط است:
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {project.accountName ? (
+                <Link to="/crm/accounts">
+                  <Badge
+                    variant="outline"
+                    className="cursor-pointer gap-1.5 rounded-lg px-3 py-1.5 hover:border-primary/50"
+                  >
+                    <Building2 className="size-3.5 text-primary" />
+                    شرکت: {project.accountName}
+                  </Badge>
+                </Link>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  هنوز شرکتی (حساب) به پروژه متصل نشده است.
+                </span>
+              )}
+              {project.potentialName ? (
+                <Link to="/crm/pipeline">
+                  <Badge
+                    variant="outline"
+                    className="cursor-pointer gap-1.5 rounded-lg px-3 py-1.5 hover:border-primary/50"
+                  >
+                    <Target className="size-3.5 text-primary" />
+                    فرصت فروش: {project.potentialName}
+                  </Badge>
+                </Link>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  می‌توانید از کارت فرصت در پایپ‌لاین، «تبدیل به پروژه» را بزنید.
+                </span>
+              )}
+              <Link to="/crm/productivity/documents">
+                <Badge
+                  variant="outline"
+                  className="cursor-pointer gap-1.5 rounded-lg px-3 py-1.5 hover:border-primary/50"
+                >
+                  <FileText className="size-3.5 text-primary" />
+                  اسناد مرتبط: {toFaDigits(project.documentsCount ?? 0)}
+                </Badge>
+              </Link>
+              <Badge
+                variant="outline"
+                className="gap-1.5 rounded-lg px-3 py-1.5"
+              >
+                <Clock3 className="size-3.5 text-primary" />
+                زمان ثبت‌شده: {minutesLabel}
+              </Badge>
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-medium">
+                  پیشرفت پروژه: {toFaDigits(doneTasks)} از {toFaDigits(totalTasks)} وظیفه
+                  {project.startDate &&
+                    ` · شروع: ${formatJalali(new Date(project.startDate), "YYYY/MM/DD")}`}
+                  {project.dueDate &&
+                    ` · مهلت: ${formatJalali(new Date(project.dueDate), "YYYY/MM/DD")}`}
+                </span>
+                <span className="font-bold text-primary">
+                  {toFaDigits(progress)}٪
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+
+            <p className="text-xs leading-6 text-muted-foreground">
+              <strong className="text-foreground">نحوه استفاده:</strong>{" "}
+              مسیر کامل این ماژول:{" "}
+              <Link to="/crm/pipeline" className="text-primary hover:underline">
+                فرصت‌های فروش (پایپ‌لاین)
+              </Link>{" "}
+              ← دکمه «تبدیل به پروژه» ←{" "}
+              <Link to="/crm/projects" className="text-primary hover:underline">
+                پروژه‌ها
+              </Link>{" "}
+              ← این بورد کانبان (ساخت وظیفه، جابه‌جایی بین ستون‌ها، زمان‌سنج) ←
+              خروجی PDF گزارش برای ارائه. وظایف «انجام شده» پیشرفت پروژه را
+              محاسبه می‌کنند و می‌توانید اسناد (قراردادها) را از صفحه اسناد به
+              همین پروژه متصل کنید.
+            </p>
+          </CardContent>
+        </Card>
 
         {/* time tracking */}
         <Card className="bg-muted/30">
@@ -248,7 +391,7 @@ export default function ProjectKanbanPage() {
                   </span>
                 </div>
 
-                <div className="flex-1 p-3 space-y-3 overflow-y-auto min-h-[300px]">
+                <div className="flex-1 p-3 space-y-3 overflow-y-auto min-h-[300px] scrollbar-hide">
                   {colTasks.map((task) => (
                     <Card key={task._id} className="shadow-sm border-border/50">
                       <CardContent className="p-3">
@@ -315,6 +458,14 @@ export default function ProjectKanbanPage() {
           })}
         </div>
       </div>
+
+      <ProjectPdfExportDialog
+        open={pdfOpen}
+        onOpenChange={setPdfOpen}
+        overview={project}
+        tasks={tasks ?? []}
+        timeEntries={entries}
+      />
     </AppShell>
   );
 }

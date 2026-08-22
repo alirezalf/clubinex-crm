@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
+import { useState } from "react";
 
 interface ExportToolbarProps {
   data: any[];
@@ -9,6 +10,7 @@ interface ExportToolbarProps {
 }
 
 export function ExportToolbar({ data, columns, filename }: ExportToolbarProps) {
+  const [printHtml, setPrintHtml] = useState<string | null>(null);
   // Export to CSV (Excel compatible)
   const handleExportExcel = () => {
     try {
@@ -52,17 +54,13 @@ export function ExportToolbar({ data, columns, filename }: ExportToolbarProps) {
     }
   };
 
-  // Print (PDF)
+  // Print (PDF) — renders into #print-report and prints the current window.
+  // No window.open: popups are often blocked in embedded previews, which made
+  // this button appear "dead". See the @media print rules in index.css.
   const handlePrint = () => {
     try {
       if (!data || data.length === 0) {
         toast.error("داده‌ای برای چاپ وجود ندارد");
-        return;
-      }
-
-      const printWindow = window.open("", "_blank");
-      if (!printWindow) {
-        toast.error("لطفاً مسدودکننده پاپ‌آپ مرورگر خود را غیرفعال کنید");
         return;
       }
 
@@ -89,38 +87,24 @@ export function ExportToolbar({ data, columns, filename }: ExportToolbarProps) {
         .join("");
 
       const html = `
-        <html dir="rtl" lang="fa">
-          <head>
-            <title>چاپ - ${filename}</title>
-            <style>
-              body { font-family: Tahoma, Arial, sans-serif; padding: 20px; color: #333; }
-              h1 { text-align: center; margin-bottom: 20px; font-size: 24px; }
-              table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
-              @media print {
-                body { padding: 0; }
-                button { display: none; }
-              }
-            </style>
-          </head>
-          <body>
-            <h1>${filename}</h1>
-            <table>
-              <thead>
-                <tr>${tableHeaders}</tr>
-              </thead>
-              <tbody>
-                ${tableRows}
-              </tbody>
-            </table>
-            <script>
-              window.onload = function() { window.print(); window.close(); }
-            </script>
-          </body>
-        </html>
+        <div style="font-family: Vazirmatn, Tahoma, Arial, sans-serif; color: #333; line-height: 1.9;">
+          <h1 style="text-align: center; font-size: 22px; margin: 0 0 18px;">${filename}</h1>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
+            <thead>
+              <tr>${tableHeaders}</tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+        </div>
       `;
 
-      printWindow.document.write(html);
-      printWindow.document.close();
+      setPrintHtml(html);
+      // Defer so the #print-report node is in the DOM before printing.
+      setTimeout(() => {
+        window.print();
+      }, 60);
     } catch (err) {
       console.error(err);
       toast.error("خطا در آماده‌سازی چاپ");
@@ -147,6 +131,10 @@ export function ExportToolbar({ data, columns, filename }: ExportToolbarProps) {
         <Printer className="size-4" />
         چاپ / PDF
       </Button>
+
+      {printHtml && (
+        <div id="print-report" dangerouslySetInnerHTML={{ __html: printHtml }} />
+      )}
     </div>
   );
 }

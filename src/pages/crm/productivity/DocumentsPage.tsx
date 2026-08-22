@@ -17,7 +17,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,11 +29,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Loader2, Plus, FileText, Trash2, PenTool } from "lucide-react";
+import {
+  Loader2,
+  Plus,
+  FileText,
+  Trash2,
+  PenTool,
+  FolderKanban,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router";
+import { toFaDigits } from "@/lib/jalali";
 
 export default function DocumentsPage() {
   const documents = useQuery(api.productivity.listDocuments, {});
+  const projects = useQuery(api.productivity.listProjectsOverview, {});
   const uploadDoc = useMutation(api.productivity.uploadDocument);
   const deleteDoc = useMutation(api.productivity.deleteDocument);
 
@@ -42,6 +52,7 @@ export default function DocumentsPage() {
     title: "",
     description: "",
     status: "draft",
+    projectId: "none",
   });
 
   if (documents === undefined) {
@@ -54,6 +65,12 @@ export default function DocumentsPage() {
     );
   }
 
+  const projectName = (relatedTo?: string | null) => {
+    if (!relatedTo?.startsWith("project:")) return null;
+    const pid = relatedTo.slice("project:".length);
+    return (projects ?? []).find((p: any) => p._id === pid)?.name ?? null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title) return;
@@ -63,10 +80,12 @@ export default function DocumentsPage() {
         title: formData.title,
         description: formData.description,
         status: formData.status as any,
+        projectId:
+          formData.projectId !== "none" ? (formData.projectId as any) : undefined,
       });
       toast.success("سند با موفقیت ایجاد شد");
       setOpen(false);
-      setFormData({ title: "", description: "", status: "draft" });
+      setFormData({ title: "", description: "", status: "draft", projectId: "none" });
     } catch (err) {
       toast.error("خطا در ایجاد سند");
     }
@@ -104,69 +123,98 @@ export default function DocumentsPage() {
               مدیریت اسناد و قراردادها
             </h1>
             <p className="text-muted-foreground mt-1">
-              آپلود، بایگانی و امضای الکترونیک اسناد سازمانی
+              آپلود، بایگانی و امضای الکترونیک اسناد سازمانی — اسناد را می‌توان
+              به پروژه‌ها متصل کرد
             </p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="size-4" />
-                سند جدید
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>افزودن سند جدید</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          <Button onClick={() => setOpen(true)} className="gap-2">
+            <Plus className="size-4" />
+            سند جدید
+          </Button>
+        </div>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="glass max-h-[90vh] overflow-y-auto scrollbar-hide sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>افزودن سند جدید</DialogTitle>
+              <DialogDescription>
+                عنوان، وضعیت و در صورت نیاز پروژه مرتبط را وارد کنید.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label>عنوان سند *</Label>
+                <Input
+                  required
+                  value={formData.title}
+                  placeholder="مثلا: قرارداد پشتیبانی شرکت الف"
+                  onChange={(e) =>
+                    setFormData({ ...formData, title: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>توضیحات</Label>
+                <Input
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>وضعیت امضا</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(val) =>
+                    setFormData({ ...formData, status: val })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">پیش‌نویس</SelectItem>
+                    <SelectItem value="pending_signature">
+                      در انتظار امضا
+                    </SelectItem>
+                    <SelectItem value="signed">امضا شده</SelectItem>
+                    <SelectItem value="archived">بایگانی</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {projects && projects.length > 0 && (
                 <div className="space-y-2">
-                  <Label>عنوان سند</Label>
-                  <Input
-                    required
-                    value={formData.title}
-                    placeholder="مثلا: قرارداد پشتیبانی شرکت الف"
-                    onChange={(e) =>
-                      setFormData({ ...formData, title: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>توضیحات</Label>
-                  <Input
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>وضعیت امضا</Label>
+                  <Label>اتصال به پروژه</Label>
                   <Select
-                    value={formData.status}
+                    value={formData.projectId}
                     onValueChange={(val) =>
-                      setFormData({ ...formData, status: val })
+                      setFormData({ ...formData, projectId: val })
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="انتخاب پروژه" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="draft">پیش‌نویس</SelectItem>
-                      <SelectItem value="pending_signature">
-                        در انتظار امضا
-                      </SelectItem>
-                      <SelectItem value="signed">امضا شده</SelectItem>
-                      <SelectItem value="archived">بایگانی</SelectItem>
+                      <SelectItem value="none">بدون پروژه</SelectItem>
+                      {(projects as any[]).map((p) => (
+                        <SelectItem key={p._id} value={p._id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-[11px] text-muted-foreground">
+                    سندِ متصل در کارت پروژه و گزارش PDF آن نمایش داده می‌شود.
+                  </p>
                 </div>
-                <Button type="submit" className="w-full">
-                  ذخیره سند
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+              )}
+              <Button type="submit" className="w-full">
+                ذخیره سند
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardContent className="p-0">
@@ -176,46 +224,80 @@ export default function DocumentsPage() {
                 هیچ سندی یافت نشد.
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>عنوان سند</TableHead>
-                    <TableHead>وضعیت</TableHead>
-                    <TableHead>توضیحات</TableHead>
-                    <TableHead>تاریخ ایجاد</TableHead>
-                    <TableHead className="text-left">عملیات</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {documents.map((doc: any) => (
-                    <TableRow key={doc._id}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        <FileText className="size-4 text-muted-foreground" />
-                        {doc.title}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(doc.status)}</TableCell>
-                      <TableCell>{doc.description || "-"}</TableCell>
-                      <TableCell dir="ltr" className="text-right">
-                        {new Date(doc.createdAt).toLocaleDateString("fa-IR")}
-                      </TableCell>
-                      <TableCell className="text-left space-x-2 space-x-reverse">
-                        <Button variant="outline" size="sm" className="gap-2">
-                          <PenTool className="size-4" />
-                          امضا
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:bg-destructive/10"
-                          onClick={() => deleteDoc({ documentId: doc._id })}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </TableCell>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-center">عنوان سند</TableHead>
+                      <TableHead className="text-center">وضعیت</TableHead>
+                      <TableHead className="text-center">پروژه مرتبط</TableHead>
+                      <TableHead className="text-center">تاریخ ایجاد</TableHead>
+                      <TableHead className="text-center">عملیات</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {documents.map((doc: any) => {
+                      const pname = projectName(doc.relatedTo);
+                      return (
+                        <TableRow key={doc._id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center justify-center gap-2">
+                              <FileText className="size-4 text-muted-foreground shrink-0" />
+                              <span className="truncate">{doc.title}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {getStatusBadge(doc.status)}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {pname ? (
+                              <Link to="/crm/projects">
+                                <Badge
+                                  variant="outline"
+                                  className="cursor-pointer gap-1 rounded-lg hover:border-primary/50"
+                                >
+                                  <FolderKanban className="size-3 text-primary" />
+                                  {pname}
+                                </Badge>
+                              </Link>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell
+                            dir="ltr"
+                            className="text-right text-xs text-muted-foreground"
+                          >
+                            {toFaDigits(
+                              new Date(doc.createdAt).toLocaleDateString("fa-IR"),
+                            )}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <Button variant="outline" size="sm" className="gap-2">
+                                <PenTool className="size-4" />
+                                امضا
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-destructive hover:bg-destructive/10"
+                                onClick={() =>
+                                  deleteDoc({ documentId: doc._id })
+                                }
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>
