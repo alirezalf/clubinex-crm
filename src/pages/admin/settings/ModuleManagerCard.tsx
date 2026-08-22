@@ -90,17 +90,27 @@ function buildDefaultStates(): Record<string, boolean> {
   return states;
 }
 
-/** Parse module states from the settings JSON blob */
+/** Parse module states from the settings JSON blob.
+ *  Handle both boolean (false) and string ("0") disabled values,
+ *  because JSON.stringify produces booleans but older code used "0". */
 function parseModuleStates(raw: string | undefined): Record<string, boolean> | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
     const states: Record<string, boolean> = {};
     for (const m of MODULES) {
       if (m.locked) {
         states[m.id] = true;
       } else {
-        states[m.id] = parsed[m.id] !== "0"; // default: enabled
+        const val = parsed[m.id];
+        // Explicitly disabled: boolean false OR string "0"
+        if (val === false || val === "0") {
+          states[m.id] = false;
+        } else {
+          // Default: enabled (covers true, "1", undefined, null, etc.)
+          states[m.id] = true;
+        }
       }
     }
     return states;
