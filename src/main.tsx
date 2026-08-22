@@ -14,6 +14,7 @@ import SurveysPage from "./pages/crm/marketing/SurveysPage";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { DEFAULT_THEME, THEME_IDS } from "@/lib/themes";
 import { ThemeProvider } from "next-themes";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -196,7 +197,8 @@ createRoot(document.getElementById("root")!).render(
         <SeedOnBoot />
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme={DEFAULT_THEME}
+          themes={THEME_IDS}
           enableSystem={false}
           disableTransitionOnChange
         >

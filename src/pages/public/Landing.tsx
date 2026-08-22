@@ -184,12 +184,12 @@ export default function Landing() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen overflow-x-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"
+      className="min-h-screen overflow-x-hidden bg-gradient-to-b from-background via-background to-secondary/40"
     >
       {/* ===== SCROLL PROGRESS ===== */}
       <motion.div
         aria-hidden
-        className="fixed inset-x-0 top-0 z-[60] h-1 origin-right bg-gradient-to-l from-primary via-violet-500 to-sky-400"
+        className="fixed inset-x-0 top-0 z-[60] h-1 origin-right bg-gradient-to-l from-primary via-[var(--grad-2)] to-[var(--grad-3)]"
         style={{ scaleX: progress }}
       />
 
@@ -226,7 +226,7 @@ export default function Landing() {
               />
               <span className="absolute -inset-1 rounded-xl bg-primary/20 blur-md opacity-0 transition-opacity group-hover:opacity-100" />
             </motion.div>
-            <span className="hidden sm:inline text-lg font-extrabold bg-gradient-to-r from-primary to-violet-600 bg-clip-text text-transparent">
+            <span className="hidden sm:inline text-lg font-extrabold bg-gradient-to-r from-[var(--grad-1)] to-[var(--grad-2)] bg-clip-text text-transparent">
               {brandName}
             </span>
           </Link>
@@ -560,7 +560,7 @@ export default function Landing() {
                       damping: 16,
                       delay: (Number(s.n) - 1) * 0.12,
                     }}
-                    className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-violet-500 text-2xl font-extrabold text-white shadow-lg shadow-primary/20"
+                    className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-[var(--grad-2)] text-2xl font-extrabold text-white shadow-lg shadow-primary/20"
                   >
                     {s.n}
                   </motion.div>
@@ -581,7 +581,7 @@ export default function Landing() {
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/10 via-violet-500/10 to-sky-400/10 p-12 text-center shadow-2xl shadow-black/5 sm:p-20"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 p-12 text-center shadow-2xl shadow-black/5 sm:p-20"
         >
           <div
             aria-hidden
@@ -771,7 +771,7 @@ export default function Landing() {
               <span className="text-xs text-muted-foreground">
                 ساخته شده با
               </span>
-              <span className="text-sm font-bold bg-gradient-to-r from-primary to-violet-500 bg-clip-text text-transparent">
+              <span className="text-sm font-bold bg-gradient-to-r from-primary to-[var(--grad-2)] bg-clip-text text-transparent">
                 Clubinex
               </span>
             </div>

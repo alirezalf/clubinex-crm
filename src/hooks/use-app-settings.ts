@@ -4,6 +4,7 @@
  */
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
+import { useTheme } from "next-themes";
 import { useEffect } from "react";
 
 export const ACCENTS: Record<
@@ -44,18 +45,31 @@ export const FONTS: Record<string, { label: string; family: string }> = {
 export function useAppSettings() {
   const settings = useQuery(api.settings.appSettings);
   const license = useQuery(api.settings.licenseStatus);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     if (!settings) return;
     const root = document.documentElement;
-    const accent = ACCENTS[settings.accent] ?? ACCENTS.indigo;
-    root.style.setProperty("--primary", accent.primary);
-    root.style.setProperty("--ring", accent.primary);
-    root.style.setProperty("--chart-1", accent.primary);
-    root.style.setProperty("--sidebar-primary", accent.primary);
     const font = FONTS[settings.font] ?? FONTS.default;
     document.body.style.fontFamily = font.family;
-  }, [settings]);
+
+    // The accent color only tweaks the default light/dark glass themes;
+    // curated themes (clay, ocean, …) carry their own full palette.
+    const theme = resolvedTheme ?? "light";
+    const supportsAccent = theme === "light" || theme === "dark";
+    if (supportsAccent) {
+      const accent = ACCENTS[settings.accent] ?? ACCENTS.indigo;
+      root.style.setProperty("--primary", accent.primary);
+      root.style.setProperty("--ring", accent.primary);
+      root.style.setProperty("--chart-1", accent.primary);
+      root.style.setProperty("--sidebar-primary", accent.primary);
+    } else {
+      root.style.removeProperty("--primary");
+      root.style.removeProperty("--ring");
+      root.style.removeProperty("--chart-1");
+      root.style.removeProperty("--sidebar-primary");
+    }
+  }, [settings, resolvedTheme]);
 
   return { settings, license };
 }
