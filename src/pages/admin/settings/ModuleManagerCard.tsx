@@ -74,8 +74,8 @@ function ModuleToggle({
         } ${isLocked ? "cursor-not-allowed opacity-50" : ""}`}
       >
         <span
-          className={`inline-block size-4 rounded-full bg-white shadow-sm transition-transform ${
-            enabled ? "translate-x-1" : "translate-x-6"
+          className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-all ${
+            enabled ? "start-6" : "start-1"
           }`}
         />
       </button>
