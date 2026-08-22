@@ -17,6 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
+import { DuplicateReviewDialog } from "@/components/DuplicateReviewDialog";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
+import { useTablePagination, useTableSort } from "@/hooks/use-table";
+import type { DuplicateMatch } from "@/convex/duplicates";
 import { formatPrice } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
 import {
@@ -82,11 +86,24 @@ function AccountsConsole() {
   const createAccount = useMutation(api.crm.createAccount);
   const updateAccount = useMutation(api.crm.updateAccount);
   const removeAccount = useMutation(api.crm.removeAccount);
+  const checkDup = useMutation(api.duplicates.checkAccountDuplicates);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<AccountForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dups, setDups] = useState<DuplicateMatch[]>([]);
+  const [pendingPayload, setPendingPayload] = useState<
+    Record<string, unknown> | null
+  >(null);
+
+  // Sorting + pagination for the company cards.
+  const { sorted, sortKey, sortDir, toggleSort } = useTableSort(accounts, {
+    initialKey: "name",
+    initialDir: "asc",
+  });
+  const pager = useTablePagination(sorted, 8);
 
   const openNew = () => {
     setEditing(null);
@@ -109,35 +126,68 @@ function AccountsConsole() {
     setOpen(true);
   };
 
-  const handleSave = async () => {
-    if (!form.name.trim()) return;
+  const performSave = async (payload: any) => {
+    if (!payload?.name?.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        name: form.name,
-        industry: form.industry || undefined,
-        website: form.website || undefined,
-        phone: form.phone || undefined,
-        email: form.email || undefined,
-        employees: form.employees ? Number(form.employees) : undefined,
-        annualRevenue: form.annualRevenue
-          ? Number(form.annualRevenue)
+      const data = {
+        name: payload.name,
+        industry: payload.industry || undefined,
+        website: payload.website || undefined,
+        phone: payload.phone || undefined,
+        email: payload.email || undefined,
+        employees: payload.employees ? Number(payload.employees) : undefined,
+        annualRevenue: payload.annualRevenue
+          ? Number(payload.annualRevenue)
           : undefined,
-        notes: form.notes || undefined,
+        notes: payload.notes || undefined,
       };
       if (editing) {
-        await updateAccount({ id: editing as never, ...payload });
-        toast.success("شرکت به‌روزرسانی شد");
+        await updateAccount({ id: editing as never, ...data });
+        toast.success("شرکت ذخیره شد");
       } else {
-        await createAccount(payload);
+        await createAccount(data);
         toast.success("شرکت جدید ثبت شد");
       }
+      setDupOpen(false);
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا در ذخیره");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!form.name.trim()) return;
+    const payload = {
+      name: form.name,
+      industry: form.industry || undefined,
+      website: form.website || undefined,
+      phone: form.phone || undefined,
+      email: form.email || undefined,
+      employees: form.employees ? Number(form.employees) : undefined,
+      annualRevenue: form.annualRevenue
+        ? Number(form.annualRevenue)
+        : undefined,
+      notes: form.notes || undefined,
+    };
+    if (editing) {
+      await performSave(payload);
+      return;
+    }
+    try {
+      const res = await checkDup({ name: form.name });
+      if (res.duplicates.length > 0) {
+        setDups(res.duplicates);
+        setPendingPayload(payload);
+        setDupOpen(true);
+        return;
+      }
+    } catch {
+      // Duplicate check failure must not block saving.
+    }
+    await performSave(payload);
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -186,8 +236,9 @@ function AccountsConsole() {
           </p>
         </div>
       ) : (
+        <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {accounts.map((a) => (
+          {pager.pageItems.map((a) => (
             <div
               key={a._id}
               className="group rounded-2xl border border-white/60 bg-white/50 p-5 transition-colors hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
@@ -252,6 +303,16 @@ function AccountsConsole() {
               </div>
             </div>
           ))}
+          </div>
+          <TablePaginationBar
+            page={pager.page}
+            setPage={pager.setPage}
+            totalPages={pager.totalPages}
+            total={pager.total}
+            from={pager.from}
+            to={pager.to}
+            pageSize={8}
+          />
         </div>
       )}
 
@@ -354,6 +415,17 @@ function AccountsConsole() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <DuplicateReviewDialog
+        open={dupOpen}
+        onOpenChange={setDupOpen}
+        duplicates={dups}
+        entityLabel="شرکت"
+        proceeding={saving}
+        onProceed={() => {
+          if (pendingPayload) performSave(pendingPayload);
+        }}
+      />
     </AppShell>
   );
 }

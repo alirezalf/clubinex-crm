@@ -32,6 +32,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { useTablePagination, useTableSort } from "@/hooks/use-table";
+import { SortableHeader } from "@/components/ui/SortableHeader";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
 import { formatDateTime } from "@/lib/format";
 import { ROLE_LABELS, ROLE_STYLES } from "@/lib/roles";
 import { useMutation, useQuery } from "convex/react";
@@ -118,6 +121,13 @@ function UsersConsole({
         .some((v) => String(v).toLowerCase().includes(term));
     });
   }, [users, q, roleFilter]);
+
+  const { sorted, sortKey, sortDir, toggleSort } = useTableSort(filtered, {
+    initialKey: "createdAt",
+    initialDir: "desc",
+  });
+  const pageSize = 10;
+  const pager = useTablePagination(sorted, pageSize);
 
   const handleOpenCreate = () => {
     setEditingId(null);
@@ -301,27 +311,42 @@ function UsersConsole({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/20 text-xs font-bold text-muted-foreground">
-                  <th className="px-5 py-4 text-start font-medium">کاربر</th>
-                  <th className="px-5 py-4 text-start font-medium">
-                    نقش سازمانی
-                  </th>
-                  <th className="px-5 py-4 text-start font-medium">
-                    مشخصات تماس
-                  </th>
-                  <th className="px-5 py-4 text-start font-medium hidden md:table-cell">
-                    تاریخ عضویت
-                  </th>
+                  <SortableHeader
+                    label="کاربر"
+                    active={sortKey === "name"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("name")}
+                  />
+                  <SortableHeader
+                    label="نقش سازمانی"
+                    active={sortKey === "role"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("role")}
+                  />
+                  <SortableHeader
+                    label="مشخصات تماس"
+                    active={sortKey === "phone"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("phone")}
+                  />
+                  <SortableHeader
+                    label="تاریخ عضویت"
+                    className="hidden md:table-cell"
+                    active={sortKey === "createdAt"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("createdAt")}
+                  />
                   <th className="px-5 py-4 text-center font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((u) => (
+                {pager.pageItems.map((u) => (
                   <tr
                     key={u._id}
-                    className="group border-b border-white/5 transition-colors last:border-0 hover:bg-muted/20"
+                    className="group border-b border-white/5 text-center transition-colors last:border-0 hover:bg-muted/20"
                   >
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center gap-3">
                         <Avatar className="size-10 shadow-sm">
                           <AvatarImage src={u.image ?? undefined} />
                           <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
@@ -342,6 +367,7 @@ function UsersConsole({
                       </div>
                     </td>
                     <td className="px-5 py-4">
+                      <div className="flex justify-center">
                       <Badge className={ROLE_STYLES[u.role] + " rounded-lg"}>
                         {ROLE_LABELS[u.role] ?? u.role}
                       </Badge>
@@ -353,6 +379,7 @@ function UsersConsole({
                               ?.name || "منطقه نامشخص"}
                           </p>
                         )}
+                      </div>
                     </td>
                     <td className="px-5 py-4 text-muted-foreground">
                       <p className="text-xs" dir="ltr">
@@ -422,11 +449,21 @@ function UsersConsole({
               </tbody>
             </table>
           </div>
-          {filtered.length === 0 && (
+          {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 text-muted-foreground">
               <UserCog className="size-10 opacity-20 mb-3" />
               <p className="text-sm">کاربری با این مشخصات یافت نشد.</p>
             </div>
+          ) : (
+            <TablePaginationBar
+              page={pager.page}
+              setPage={pager.setPage}
+              totalPages={pager.totalPages}
+              total={pager.total}
+              from={pager.from}
+              to={pager.to}
+              pageSize={pageSize}
+            />
           )}
         </div>
       )}

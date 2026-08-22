@@ -26,6 +26,7 @@ import type * as crmSeed from "../crmSeed.js";
 import type * as crons from "../crons.js";
 import type * as dashboards from "../dashboards.js";
 import type * as demo from "../demo.js";
+import type * as duplicates from "../duplicates.js";
 import type * as finance from "../finance.js";
 import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   dashboards: typeof dashboards;
   demo: typeof demo;
+  duplicates: typeof duplicates;
   finance: typeof finance;
   helpers: typeof helpers;
   http: typeof http;

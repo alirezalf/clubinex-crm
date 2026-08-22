@@ -1,5 +1,9 @@
 import { api } from "@/convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
+import { DuplicateReviewDialog } from "@/components/DuplicateReviewDialog";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
+import { useTablePagination } from "@/hooks/use-table";
+import type { DuplicateMatch } from "@/convex/duplicates";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,11 +30,18 @@ export function ContactsTab() {
   const createContact = useMutation(api.contacts.create);
   const updateContact = useMutation(api.contacts.update);
   const removeContact = useMutation(api.contacts.remove);
+  const checkDup = useMutation(api.duplicates.checkContactDuplicates);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<ContactForm>(EMPTY_CONTACT);
   const [saving, setSaving] = useState(false);
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dups, setDups] = useState<DuplicateMatch[]>([]);
+  const [pendingPayload, setPendingPayload] = useState<
+    Record<string, unknown> | null
+  >(null);
+  const pager = useTablePagination(contacts, 8);
 
   const openNew = () => {
     setEditing(null);
@@ -53,11 +64,11 @@ export function ContactsTab() {
     setOpen(true);
   };
 
-  const handleSave = async () => {
+  const performSave = async (payload: any) => {
     if (!form.firstName.trim()) return;
     setSaving(true);
     try {
-      const payload = {
+      const data = {
         firstName: form.firstName,
         lastName: form.lastName,
         company: form.company || undefined,
@@ -74,15 +85,54 @@ export function ContactsTab() {
         await updateContact({ id: editing as never, ...payload });
         toast.success("مخاطب به‌روزرسانی شد");
       } else {
-        await createContact(payload);
+        await createContact(payload as never);
         toast.success("مخاطب اضافه شد");
       }
+      setDupOpen(false);
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا در ذخیره");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!form.firstName.trim()) return;
+    const payload = {
+      firstName: form.firstName,
+      lastName: form.lastName,
+      company: form.company || undefined,
+      jobTitle: form.jobTitle || undefined,
+      phone: form.phone || undefined,
+      email: form.email || undefined,
+      tags: form.tags
+        .split("，")
+        .map((t) => t.trim())
+        .filter(Boolean),
+      notes: form.notes || undefined,
+    };
+    if (editing) {
+      await performSave(payload);
+      return;
+    }
+    try {
+      const res = await checkDup({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        phone: form.phone || undefined,
+        email: form.email || undefined,
+      });
+      if (res.duplicates.length > 0) {
+        setDups(res.duplicates);
+        setPendingPayload(payload);
+        setDupOpen(true);
+        return;
+      }
+    } catch {
+      // Duplicate check failure must not block saving.
+    }
+    await performSave(payload);
   };
 
   return (
@@ -105,8 +155,9 @@ export function ContactsTab() {
           هیچ مخاطبی ثبت نشده است.
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {contacts.map((c) => {
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+          {pager.pageItems.map((c) => {
             const tierStyle = TIER_STYLES[c.tier ?? "new"] ?? TIER_STYLES.new;
             return (
               <div
@@ -166,6 +217,16 @@ export function ContactsTab() {
               </div>
             );
           })}
+          </div>
+          <TablePaginationBar
+            page={pager.page}
+            setPage={pager.setPage}
+            totalPages={pager.totalPages}
+            total={pager.total}
+            from={pager.from}
+            to={pager.to}
+            pageSize={8}
+          />
         </div>
       )}
 
@@ -264,6 +325,17 @@ export function ContactsTab() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <DuplicateReviewDialog
+        open={dupOpen}
+        onOpenChange={setDupOpen}
+        duplicates={dups}
+        entityLabel="مخاطب"
+        proceeding={saving}
+        onProceed={() => {
+          if (pendingPayload) performSave(pendingPayload);
+        }}
+      />
     </div>
   );
 }

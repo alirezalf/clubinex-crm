@@ -37,6 +37,26 @@ export function ToolbarNav({
     return () => window.removeEventListener('resize', checkScroll);
   }, [items]);
 
+  // Wheel over the toolbar: when it overflows, vertical wheel scrolls the
+  // toolbar horizontally; when it fits, the event passes through so the page
+  // scrolls normally. Non-passive listener is required to preventDefault.
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const { scrollWidth, clientWidth, scrollLeft } = el;
+      if (scrollWidth > clientWidth) {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          el.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+      }
+      // else: nothing to scroll horizontally — let the page scroll.
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
   const handleScroll = (e: React.UIEvent<HTMLElement>) => {
     savedScrollLeft = e.currentTarget.scrollLeft;
     checkScroll();

@@ -1,4 +1,8 @@
 import { api } from "@/convex/_generated/api";
+import { DuplicateReviewDialog } from "@/components/DuplicateReviewDialog";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
+import { useTablePagination } from "@/hooks/use-table";
+import type { DuplicateMatch } from "@/convex/duplicates";
 import { AppShell } from "@/layouts/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { ExportToolbar } from "@/components/ExportToolbar";
@@ -57,11 +61,17 @@ export function LeadsConsole() {
   const updateLead = useMutation(api.crm.updateLead);
   const removeLead = useMutation(api.crm.removeLead);
   const convertLead = useMutation(api.crm.convertLead);
+  const checkDup = useMutation(api.duplicates.checkLeadDuplicates);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<LeadForm>(EMPTY_LEAD);
   const [saving, setSaving] = useState(false);
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dups, setDups] = useState<DuplicateMatch[]>([]);
+  const [pendingPayload, setPendingPayload] = useState<
+    Record<string, unknown> | null
+  >(null);
 
   const [convertOpen, setConvertOpen] = useState(false);
   const [convertLeadId, setConvertLeadId] = useState<string | null>(null);
@@ -83,6 +93,9 @@ export function LeadsConsole() {
         .some((v) => String(v).toLowerCase().includes(term));
     });
   }, [leads, q, statusFilter, sourceFilter]);
+
+  // Pagination for the card list (scale-safe for many leads).
+  const pager = useTablePagination(filtered, 8);
 
   const openNew = () => {
     setEditing(null);
@@ -117,36 +130,64 @@ export function LeadsConsole() {
     setConvertOpen(true);
   };
 
-  const handleSave = async () => {
-    if (!form.firstName.trim()) return;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const performSave = async (payload: any) => {
     setSaving(true);
     try {
-      const payload = {
-        firstName: form.firstName,
-        lastName: form.lastName,
-        company: form.company || undefined,
-        title: form.title || undefined,
-        phone: form.phone || undefined,
-        email: form.email || undefined,
-        website: form.website || undefined,
-        source: form.source,
-        status: form.status,
-        notes: form.notes || undefined,
-        nextFollowUp: form.nextFollowUp,
-      };
       if (editing) {
         await updateLead({ id: editing as never, ...payload });
         toast.success("سرنخ به‌روزرسانی شد");
       } else {
-        await createLead(payload);
+        await createLead(payload as never);
         toast.success("سرنخ جدید ثبت شد");
       }
+      setDupOpen(false);
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا در ذخیره");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!form.firstName.trim()) return;
+    const payload = {
+      firstName: form.firstName,
+      lastName: form.lastName,
+      company: form.company || undefined,
+      title: form.title || undefined,
+      phone: form.phone || undefined,
+      email: form.email || undefined,
+      website: form.website || undefined,
+      source: form.source,
+      status: form.status,
+      notes: form.notes || undefined,
+      nextFollowUp: form.nextFollowUp,
+    };
+    // Editing: skip the duplicate gate.
+    if (editing) {
+      await performSave(payload);
+      return;
+    }
+    // Creating: warn about probable duplicates — never block, never stay silent.
+    try {
+      const res = await checkDup({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        phone: form.phone || undefined,
+        email: form.email || undefined,
+      });
+      if (res.duplicates.length > 0) {
+        setDups(res.duplicates);
+        setPendingPayload(payload);
+        setDupOpen(true);
+        return;
+      }
+    } catch {
+      // Duplicate check failure must not block saving.
+    }
+    await performSave(payload);
   };
 
   const handleConvert = async () => {
@@ -227,12 +268,21 @@ export function LeadsConsole() {
           <Search className="absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              pager.setPage(1);
+            }}
             placeholder="جستجوی نام، شرکت، ایمیل یا تلفن…"
             className="h-11 rounded-full ps-10"
           />
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => {
+            setStatusFilter(v);
+            pager.setPage(1);
+          }}
+        >
           <SelectTrigger className="h-11 w-40 rounded-full">
             <SelectValue />
           </SelectTrigger>
@@ -245,7 +295,13 @@ export function LeadsConsole() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+        <Select
+          value={sourceFilter}
+          onValueChange={(v) => {
+            setSourceFilter(v);
+            pager.setPage(1);
+          }}
+        >
           <SelectTrigger className="h-11 w-40 rounded-full">
             <SelectValue />
           </SelectTrigger>
@@ -298,7 +354,8 @@ export function LeadsConsole() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((l) => {
+          <div className="space-y-3">
+          {pager.pageItems.map((l) => {
             const source =
               SOURCES.find((s) => s.key === l.source) ?? SOURCES[0];
             const status =
@@ -370,6 +427,16 @@ export function LeadsConsole() {
               </div>
             );
           })}
+          </div>
+          <TablePaginationBar
+            page={pager.page}
+            setPage={pager.setPage}
+            totalPages={pager.totalPages}
+            total={pager.total}
+            from={pager.from}
+            to={pager.to}
+            pageSize={8}
+          />
         </div>
       )}
 
@@ -666,6 +733,16 @@ export function LeadsConsole() {
           </div>
         </DialogContent>
       </Dialog>
+      <DuplicateReviewDialog
+        open={dupOpen}
+        onOpenChange={setDupOpen}
+        duplicates={dups}
+        entityLabel="سرنخ"
+        proceeding={saving}
+        onProceed={() => {
+          if (pendingPayload) performSave(pendingPayload);
+        }}
+      />
     </AppShell>
   );
 }

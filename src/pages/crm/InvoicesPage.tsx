@@ -23,6 +23,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
+import { SortableHeader } from "@/components/ui/SortableHeader";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
+import { useTablePagination, useTableSort } from "@/hooks/use-table";
 import { formatPrice, formatDateTime } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
 import {
@@ -107,6 +110,14 @@ function InvoicesConsole() {
         .some((v) => String(v).toLowerCase().includes(term));
     });
   }, [invoices, q, statusFilter]);
+
+  // Sorting + pagination for the invoice table.
+  const { sorted, sortKey, sortDir, toggleSort } = useTableSort(filtered, {
+    initialKey: "createdAt",
+    initialDir: "desc",
+  });
+  const [pageSize, setPageSize] = useState(10);
+  const pager = useTablePagination(sorted, pageSize);
 
   const handleGenerate = async (orderId: string, productName: string) => {
     if (!window.confirm(`فاکتور از سفارش «${productName}» صادر شود؟`)) return;
@@ -263,20 +274,47 @@ function InvoicesConsole() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/60 text-xs font-bold text-muted-foreground dark:border-white/10">
-                  <th className="px-5 py-3 text-start">شماره</th>
-                  <th className="px-5 py-3 text-start">مشتری</th>
-                  <th className="px-5 py-3 text-start">مبلغ</th>
-                  <th className="px-5 py-3 text-start">وضعیت</th>
-                  <th className="px-5 py-3 text-start">تاریخ صدور</th>
-                  <th className="px-5 py-3 text-end">عملیات</th>
+                <tr className="border-b border-white/60 dark:border-white/10">
+                  <SortableHeader
+                    label="شماره"
+                    active={sortKey === "invoiceNumber"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("invoiceNumber")}
+                  />
+                  <SortableHeader
+                    label="مشتری"
+                    active={sortKey === "customerName"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("customerName")}
+                  />
+                  <SortableHeader
+                    label="مبلغ"
+                    active={sortKey === "total"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("total")}
+                  />
+                  <SortableHeader
+                    label="وضعیت"
+                    active={sortKey === "status"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("status")}
+                  />
+                  <SortableHeader
+                    label="تاریخ صدور"
+                    active={sortKey === "createdAt"}
+                    dir={sortDir}
+                    onClick={() => toggleSort("createdAt")}
+                  />
+                  <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                    عملیات
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((inv) => (
+                {pager.pageItems.map((inv) => (
                   <tr
                     key={inv._id}
-                    className="border-b border-white/40 transition-colors last:border-0 hover:bg-white/50 dark:border-white/5 dark:hover:bg-white/5"
+                    className="border-b border-white/40 text-center transition-colors last:border-0 hover:bg-white/50 dark:border-white/5 dark:hover:bg-white/5"
                   >
                     <td
                       className="px-5 py-3.5 font-mono text-xs font-bold text-primary"
@@ -310,21 +348,35 @@ function InvoicesConsole() {
                     <td className="px-5 py-3.5 text-xs text-muted-foreground">
                       {formatDateTime(inv.createdAt)}
                     </td>
-                    <td className="px-5 py-3.5 text-end">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-8 rounded-full text-destructive"
-                        onClick={() => handleDelete(inv._id, inv.invoiceNumber)}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                    <td className="px-5 py-3.5">
+                      <div className="flex justify-center">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 rounded-full text-destructive"
+                          onClick={() =>
+                            handleDelete(inv._id, inv.invoiceNumber)
+                          }
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <TablePaginationBar
+            page={pager.page}
+            setPage={pager.setPage}
+            totalPages={pager.totalPages}
+            total={pager.total}
+            from={pager.from}
+            to={pager.to}
+            pageSize={pageSize}
+            onPageSizeChange={(s) => setPageSize(s)}
+          />
         </div>
       )}
 

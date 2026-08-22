@@ -28,6 +28,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ExportToolbar } from "@/components/ExportToolbar";
+import { DuplicateReviewDialog } from "@/components/DuplicateReviewDialog";
+import { SortableHeader } from "@/components/ui/SortableHeader";
+import { TablePaginationBar } from "@/components/ui/TablePaginationBar";
+import { useTablePagination, useTableSort } from "@/hooks/use-table";
+import type { DuplicateMatch } from "@/convex/duplicates";
 import { formatPrice } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
 import {
@@ -59,18 +64,21 @@ export function ContactsConsole() {
   const createContact = useMutation(api.crm.createContactCrm);
   const updateContact = useMutation(api.crm.updateContactCrm);
   const removeContact = useMutation(api.crm.removeContactCrm);
+  const checkDup = useMutation(api.duplicates.checkContactDuplicates);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<ContactForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dups, setDups] = useState<DuplicateMatch[]>([]);
+  const [pendingPayload, setPendingPayload] = useState<
+    Record<string, unknown> | null
+  >(null);
 
   // Vtiger list-view toolbar: search + tier filter
   const [q, setQ] = useState("");
   const [tierFilter, setTierFilter] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     return contacts.filter((c) => {
@@ -91,20 +99,22 @@ export function ContactsConsole() {
     });
   }, [contacts, q, tierFilter]);
 
-  const totalPages = Math.ceil(filtered.length / itemsPerPage);
-  const paginated = filtered.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
-  );
+  // Sorting + pagination (compact, scale-safe for large contact lists).
+  const { sorted, sortKey, sortDir, toggleSort } = useTableSort(filtered, {
+    initialKey: "firstName",
+    initialDir: "asc",
+  });
+  const [pageSize, setPageSize] = useState(10);
+  const pager = useTablePagination(sorted, pageSize);
 
   const handleSearchChange = (val: string) => {
     setQ(val);
-    setCurrentPage(1);
+    pager.setPage(1);
   };
 
   const handleTierChange = (val: string) => {
     setTierFilter(val);
-    setCurrentPage(1);
+    pager.setPage(1);
   };
 
   const openNew = () => {
@@ -130,36 +140,65 @@ export function ContactsConsole() {
     setOpen(true);
   };
 
-  const handleSave = async () => {
-    if (!form.firstName.trim()) return;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const performSave = async (payload: any) => {
     setSaving(true);
     try {
-      const payload = {
-        firstName: form.firstName,
-        lastName: form.lastName,
-        company: form.company || undefined,
-        jobTitle: form.jobTitle || undefined,
-        phone: form.phone || undefined,
-        email: form.email || undefined,
-        accountId: (form.accountId || undefined) as never,
-        source: form.source,
-        tier: form.tier,
-        tags: [],
-        notes: form.notes || undefined,
-      };
       if (editing) {
         await updateContact({ id: editing as never, ...payload });
         toast.success("مخاطب به‌روزرسانی شد");
       } else {
-        await createContact(payload);
+        await createContact(payload as never);
         toast.success("مخاطب جدید ثبت شد");
       }
+      setDupOpen(false);
       setOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا در ذخیره");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!form.firstName.trim()) return;
+    const payload = {
+      firstName: form.firstName,
+      lastName: form.lastName,
+      company: form.company || undefined,
+      jobTitle: form.jobTitle || undefined,
+      phone: form.phone || undefined,
+      email: form.email || undefined,
+      accountId: (form.accountId || undefined) as never,
+      source: form.source,
+      tier: form.tier,
+      tags: [],
+      notes: form.notes || undefined,
+    };
+    // Editing an existing contact: skip the duplicate gate.
+    if (editing) {
+      await performSave(payload);
+      return;
+    }
+    // Creating: check for probable duplicates first, then let the operator
+    // decide — never block outright, never allow silently.
+    try {
+      const res = await checkDup({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        phone: form.phone || undefined,
+        email: form.email || undefined,
+      });
+      if (res.duplicates.length > 0) {
+        setDups(res.duplicates);
+        setPendingPayload(payload);
+        setDupOpen(true);
+        return;
+      }
+    } catch {
+      // Duplicate check failure must not block saving — proceed.
+    }
+    await performSave(payload);
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -272,22 +311,49 @@ export function ContactsConsole() {
             <TableHeader>
               <TableRow className="border-white/60 dark:border-white/10">
                 <TableHead className="w-12 text-center">#</TableHead>
-                <TableHead>نام و نام خانوادگی</TableHead>
-                <TableHead>اطلاعات تماس</TableHead>
-                <TableHead>سمت و شرکت</TableHead>
-                <TableHead>رده وفاداری</TableHead>
-                <TableHead>فرصت‌ها</TableHead>
-                <TableHead className="text-left">عملیات</TableHead>
+                <SortableHeader
+                  label="نام و نام خانوادگی"
+                  active={sortKey === "firstName"}
+                  dir={sortDir}
+                  onClick={() => toggleSort("firstName")}
+                />
+                <SortableHeader
+                  label="اطلاعات تماس"
+                  active={sortKey === "email"}
+                  dir={sortDir}
+                  onClick={() => toggleSort("email")}
+                />
+                <SortableHeader
+                  label="سمت و شرکت"
+                  active={sortKey === "company"}
+                  dir={sortDir}
+                  onClick={() => toggleSort("company")}
+                />
+                <SortableHeader
+                  label="رده وفاداری"
+                  active={sortKey === "tier"}
+                  dir={sortDir}
+                  onClick={() => toggleSort("tier")}
+                />
+                <SortableHeader
+                  label="فرصت‌ها"
+                  active={sortKey === "dealValue"}
+                  dir={sortDir}
+                  onClick={() => toggleSort("dealValue")}
+                />
+                <TableHead className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                  عملیات
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginated.map((c, idx) => (
+              {pager.pageItems.map((c, idx) => (
                 <TableRow
                   key={c._id}
                   className="border-white/60 dark:border-white/10 group"
                 >
                   <TableCell className="text-center font-medium text-muted-foreground">
-                    {(currentPage - 1) * itemsPerPage + idx + 1}
+                    {(pager.page - 1) * pageSize + idx + 1}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -308,14 +374,14 @@ export function ContactsConsole() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-col text-xs text-muted-foreground">
+                    <div className="flex flex-col items-center text-xs text-muted-foreground">
                       {c.phone ? (
-                        <span dir="ltr" className="truncate w-32 text-right">
+                        <span dir="ltr" className="truncate w-32 text-center">
                           {c.phone}
                         </span>
                       ) : null}
                       {c.email ? (
-                        <span dir="ltr" className="truncate w-32 text-right">
+                        <span dir="ltr" className="truncate w-32 text-center">
                           {c.email}
                         </span>
                       ) : null}
@@ -351,8 +417,8 @@ export function ContactsConsole() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-left">
-                    <div className="flex gap-0.5 justify-end opacity-0 transition-opacity group-hover:opacity-100">
+                  <TableCell className="text-center">
+                    <div className="flex gap-0.5 justify-center opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-100">
                       <Button
                         variant="ghost"
                         size="icon-sm"
@@ -378,26 +444,16 @@ export function ContactsConsole() {
             </TableBody>
           </Table>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-white/60 p-4 dark:border-white/10 bg-white/20 dark:bg-white/5">
-              <span className="text-xs text-muted-foreground">
-                نمایش {paginated.length} از {filtered.length} مورد
-              </span>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <Button
-                    key={i}
-                    variant={currentPage === i + 1 ? "default" : "ghost"}
-                    size="sm"
-                    className="size-7 p-0 rounded-md text-xs font-medium"
-                    onClick={() => setCurrentPage(i + 1)}
-                  >
-                    {i + 1}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
+          <TablePaginationBar
+            page={pager.page}
+            setPage={pager.setPage}
+            totalPages={pager.totalPages}
+            total={pager.total}
+            from={pager.from}
+            to={pager.to}
+            pageSize={pageSize}
+            onPageSizeChange={(s) => setPageSize(s)}
+          />
         </div>
       )}
 
@@ -538,6 +594,17 @@ export function ContactsConsole() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <DuplicateReviewDialog
+        open={dupOpen}
+        onOpenChange={setDupOpen}
+        duplicates={dups}
+        entityLabel="مخاطب"
+        proceeding={saving}
+        onProceed={() => {
+          if (pendingPayload) performSave(pendingPayload);
+        }}
+      />
     </AppShell>
   );
 }
