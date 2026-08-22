@@ -27,13 +27,14 @@ import { NavOrderCard } from "./settings/NavOrderCard";
 import { IntegrationsCard } from "./settings/IntegrationsCard";
 import { InvoiceTemplateCard } from "./settings/InvoiceTemplateCard";
 import { ModuleManagerCard } from "./settings/ModuleManagerCard";
+import { isModuleEnabled } from "@/lib/modules";
 
-const SETTINGS_TABS = [
+const SETTINGS_TABS: { id: string; label: string; icon: any; requires?: string[] }[] = [
   { id: "modules", label: "مدیریت ماژول‌ها", icon: Puzzle },
   { id: "appearance", label: "ظاهر و برند", icon: Palette },
-  { id: "invoicing", label: "قالب فاکتور", icon: FileText },
+  { id: "invoicing", label: "قالب فاکتور", icon: FileText, requires: ["quotes", "invoices"] },
   { id: "nav", label: "منوها و دسترسی", icon: LayoutTemplate },
-  { id: "integrations", label: "یکپارچه‌سازی‌ها", icon: Unplug },
+  { id: "integrations", label: "یکپارچه‌سازی‌ها", icon: Unplug, requires: ["sms", "email", "call_center"] },
   { id: "license", label: "اشتراک و لایسنس", icon: CreditCard },
   { id: "data", label: "داده‌های سیستم", icon: Database },
 ];
@@ -43,6 +44,17 @@ export default function SettingsPage() {
   const { settings, license } = useAppSettings();
   const isAdmin = user?.role === "admin";
   const [activeTab, setActiveTab] = useState("appearance");
+
+  // Filter tabs based on enabled modules
+  const visibleTabs = SETTINGS_TABS.filter((tab) => {
+    if (!tab.requires) return true; // no dependency → always visible
+    return tab.requires.some((modId) => isModuleEnabled(modId, settings));
+  });
+
+  // If active tab is no longer visible, switch to first visible tab
+  if (!visibleTabs.find((t) => t.id === activeTab) && visibleTabs.length > 0) {
+    setActiveTab(visibleTabs[0].id);
+  }
 
   if (!isAdmin) {
     return (
@@ -73,7 +85,7 @@ export default function SettingsPage() {
       <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar Nav */}
         <nav className="flex flex-col gap-1 md:w-64 shrink-0">
-          {SETTINGS_TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
