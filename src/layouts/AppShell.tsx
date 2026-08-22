@@ -356,9 +356,9 @@ export function AppShell({
   const searching = navQ.length > 0;
   const matches = (label: string) =>
     !navQ || label.toLowerCase().includes(navQ);
-  const filterNav = <T extends { to: string; label: string }>(
-    items: readonly T[],
-  ): T[] =>
+  const filterNav = (
+    items: readonly { to: string; label: string }[],
+  ): { to: string; label: string }[] =>
     items.filter((i) => matches(i.label) || i.to.toLowerCase().includes(navQ));
 
   type SearchResultItem = {
@@ -397,20 +397,13 @@ export function AppShell({
   const searchResults: SearchResultItem[] = searching
     ? ([
         ...filterNav(mainNavItems),
-        ...(isAdmin ? filterNav(CRM_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(SALES_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(SUPPORT_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...CRM_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...SALES_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...SUPPORT_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
         ...(isAdmin && matches("گزارش‌های فروش")
-          ? [
-              {
-                to: "/crm/reports",
-                label: "گزارش‌های فروش",
-                icon: BarChart3,
-                badge: null,
-              },
-            ]
+          ? [{to:"/crm/reports",label:"گزارش‌های فروش",icon:BarChart3,badge:null} as SearchResultItem]
           : []),
-        ...(isAdmin ? filterNav(ADMIN_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...ADMIN_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
       ] as SearchResultItem[])
     : [];
 
@@ -418,22 +411,15 @@ export function AppShell({
   const mobileSearchResults: SearchResultItem[] = searching
     ? ([
         ...filterNav(mainNavItems),
-        ...(isAdmin ? filterNav(CRM_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(PRODUCTIVITY_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(AI_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(SALES_NAV_ITEMS) : []),
-        ...(isAdmin ? filterNav(SUPPORT_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...CRM_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...PRODUCTIVITY_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...AI_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...SALES_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...SUPPORT_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
         ...(isAdmin && matches("گزارش‌های فروش")
-          ? [
-              {
-                to: "/crm/reports",
-                label: "گزارش‌های فروش",
-                icon: BarChart3,
-                badge: null,
-              },
-            ]
+          ? [{to:"/crm/reports",label:"گزارش‌های فروش",icon:BarChart3,badge:null} as SearchResultItem]
           : []),
-        ...(isAdmin ? filterNav(ADMIN_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(filterRoutesByModules([...ADMIN_NAV_ITEMS] as {to:string;label:string;icon:any}[], settings)) : []),
       ] as SearchResultItem[])
     : [];
 
@@ -841,102 +827,139 @@ export function AppShell({
 
                       {isAdmin && (
                         <>
-                          <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
-                            <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                              CRM
-                            </div>
-                            {CRM_NAV_ITEMS.map(({ to, label, icon }) => (
-                              <NavLinkItem
-                                key={to}
-                                to={to}
-                                label={label}
-                                icon={icon}
-                                badge={null}
-                                count={undefined} collapsed={collapsed}
-                                onClick={() => setMobileOpen(false)}
-                              />
-                            ))}
-                          </div>
-                          <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
-                            <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                              بهره‌وری و هوش مصنوعی
-                            </div>
-                            {PRODUCTIVITY_NAV_ITEMS.map(({ to, label, icon }) => (
-                              <NavLinkItem
-                                key={to}
-                                to={to}
-                                label={label}
-                                icon={icon}
-                                badge={null}
-                                count={undefined} collapsed={collapsed}
-                                onClick={() => setMobileOpen(false)}
-                              />
-                            ))}
-                            {AI_NAV_ITEMS.map(({ to, label, icon }) => (
-                              <NavLinkItem
-                                key={to}
-                                to={to}
-                                label={label}
-                                icon={icon}
-                                badge={null}
-                                count={undefined} collapsed={collapsed}
-                                onClick={() => setMobileOpen(false)}
-                              />
-                            ))}
-                          </div>
-                          <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
-                            <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                              فروش
-                            </div>
-                            {SALES_NAV_ITEMS.map(({ to, label, icon }) => (
-                              <NavLinkItem
-                                key={to}
-                                to={to}
-                                label={label}
-                                icon={icon}
-                                badge={null}
-                                count={undefined} collapsed={collapsed}
-                                onClick={() => setMobileOpen(false)}
-                              />
-                            ))}
-                          </div>
-                          <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
-                            <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                              پشتیبانی و گزارش
-                            </div>
-                            {SUPPORT_NAV_ITEMS.map(
-                              ({ to, label, icon, badge }) => (
-                                <NavLinkItem
-                                  key={to}
-                                  to={to}
-                                  label={label}
-                                  icon={icon}
-                                  badge={badge}
-                                  count={badgeCountFor(badge)} collapsed={collapsed}
-                                  onClick={() => setMobileOpen(false)}
-                                />
-                              ),
-                            )}
-                            <NavLinkItem
-                              to="/crm/reports"
-                              label="گزارش‌های فروش"
-                              icon={BarChart3}
-                              badge={null}
-                              count={undefined} collapsed={collapsed}
-                              onClick={() => setMobileOpen(false)}
-                            />
-                            {ADMIN_NAV_ITEMS.map(({ to, label, icon }) => (
-                              <NavLinkItem
-                                key={to}
-                                to={to}
-                                label={label}
-                                icon={icon}
-                                badge={null}
-                                count={undefined} collapsed={collapsed}
-                                onClick={() => setMobileOpen(false)}
-                              />
-                            ))}
-                          </div>
+                          {(() => {
+                            type NavItem = { to: string; label: string; icon: any; badge?: string | null };
+                            const crmFiltered = filterRoutesByModules([...CRM_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const prodFiltered = filterRoutesByModules([...PRODUCTIVITY_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const aiFiltered = filterRoutesByModules([...AI_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const salesFiltered = filterRoutesByModules([...SALES_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const supportFiltered = filterRoutesByModules([...SUPPORT_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const adminFiltered = filterRoutesByModules([...ADMIN_NAV_ITEMS] as NavItem[], settings) as NavItem[];
+                            const reportItem = filterRoutesByModules([{to:"/crm/reports",label:"گزارش‌های فروش",icon:BarChart3,badge:null}] as NavItem[], settings) as NavItem[];
+                            const hasCrm = crmFiltered.length > 0;
+                            const hasProd = prodFiltered.length > 0 || aiFiltered.length > 0;
+                            const hasSales = salesFiltered.length > 0;
+                            const hasSupport = supportFiltered.length > 0 || reportItem.length > 0;
+                            const hasAdmin = adminFiltered.length > 0;
+                            return (
+                              <>
+                                {hasCrm && (
+                                  <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                                    <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                                      CRM
+                                    </div>
+                                    {crmFiltered.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                {hasProd && (
+                                  <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                                    <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                                      بهره‌وری و هوش مصنوعی
+                                    </div>
+                                    {prodFiltered.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                    {aiFiltered.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                {hasSales && (
+                                  <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                                    <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                                      فروش
+                                    </div>
+                                    {salesFiltered.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                {hasSupport && (
+                                  <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                                    <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                                      پشتیبانی و گزارش
+                                    </div>
+                                    {supportFiltered.map(
+                                      ({ to, label, icon, badge }: NavItem) => (
+                                        <NavLinkItem
+                                          key={to}
+                                          to={to}
+                                          label={label}
+                                          icon={icon}
+                                          badge={badge ?? null}
+                                          count={badgeCountFor(badge ?? null)} collapsed={collapsed}
+                                          onClick={() => setMobileOpen(false)}
+                                        />
+                                      ),
+                                    )}
+                                    {reportItem.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                {hasAdmin && (
+                                  <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                                    <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                                      مدیریت
+                                    </div>
+                                    {adminFiltered.map(({ to, label, icon }) => (
+                                      <NavLinkItem
+                                        key={to}
+                                        to={to}
+                                        label={label}
+                                        icon={icon}
+                                        badge={null}
+                                        count={undefined} collapsed={collapsed}
+                                        onClick={() => setMobileOpen(false)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                         </>
                       )}
                         </>

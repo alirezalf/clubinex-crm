@@ -30,6 +30,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
   { id: "productivity", label: "بهره‌وری و پروژه", color: "bg-amber-500" },
   { id: "ai", label: "هوش مصنوعی", color: "bg-violet-500" },
   { id: "support", label: "پشتیبانی", color: "bg-cyan-500" },
+  { id: "automation", label: "اتوماسیون", color: "bg-orange-500" },
 ];
 
 export const MODULES: ModuleDef[] = [
@@ -38,13 +39,19 @@ export const MODULES: ModuleDef[] = [
   { id: "auth", label: "احراز هویت", routes: ["/auth", "/profile"], dependencies: [], group: "core", locked: true },
   { id: "notifications", label: "اعلان‌ها", routes: ["/notifications"], dependencies: [], group: "core", locked: true },
   { id: "admin_panel", label: "پنل مدیریت", routes: ["/admin"], dependencies: [], group: "core", locked: true },
-  { id: "settings", label: "تنظیمات", routes: ["/admin/settings", "/admin/users", "/admin/notifications", "/crm/workflows"], dependencies: [], group: "core", locked: true },
+  { id: "settings", label: "تنظیمات", routes: ["/admin/settings", "/admin/users", "/admin/notifications"], dependencies: [], group: "core", locked: true },
   { id: "catalog", label: "کاتالوگ", routes: ["/catalog"], dependencies: [], group: "core" },
   { id: "chat", label: "چت اعضا", routes: ["/chat"], dependencies: [], group: "core" },
   { id: "community", label: "انجمن", routes: ["/community"], dependencies: [], group: "core" },
   { id: "guide", label: "راهنما", routes: ["/guide"], dependencies: [], group: "core" },
   { id: "inbox", label: "پیام‌ها", routes: ["/inbox"], dependencies: [], group: "core" },
   { id: "tickets", label: "تیکت‌پشتیبانی", routes: ["/tickets"], dependencies: [], group: "core" },
+
+  // ── Services (settings-level, not route-bearing) ──────
+  { id: "sms", label: "پیامک (SMS)", routes: [], dependencies: [], group: "core" },
+  { id: "email", label: "ایمیل", routes: [], dependencies: [], group: "core" },
+  { id: "payment", label: "درگاه پرداخت", routes: [], dependencies: [], group: "sales" },
+  { id: "telephony", label: "تلفنی (VoIP)", routes: [], dependencies: [], group: "support" },
 
   // ── CRM ─────────────────────────────────────────────
   {
@@ -148,6 +155,12 @@ export const MODULES: ModuleDef[] = [
     dependencies: ["pipeline"], group: "ai",
   },
 
+  // ── Automation ──────────────────────────────────────
+  {
+    id: "workflows", label: "گردش کارها", routes: ["/crm/workflows"],
+    dependencies: [], group: "automation",
+  },
+
   // ── Support ─────────────────────────────────────────
   {
     id: "support_queue", label: "پشتیبانی آنلاین", routes: ["/support"],
@@ -163,7 +176,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "call_center", label: "مرکز تماس", routes: ["/crm/support/call-center"],
-    dependencies: ["support_queue"], group: "support",
+    dependencies: ["support_queue", "telephony"], group: "support",
   },
   {
     id: "templates", label: "قالب‌های ایمیل", routes: ["/crm/templates"],

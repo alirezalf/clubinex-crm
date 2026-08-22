@@ -83,6 +83,9 @@ function ModuleToggle({
   );
 }
 
+/** Modules that can be toggled (non-locked, with at least one route) */
+const TOGGLABLE_MODULES = MODULES.filter((m) => !m.locked);
+
 export function ModuleManagerCard({
   settings,
 }: {
@@ -176,7 +179,7 @@ export function ModuleManagerCard({
         <CardContent className="p-4">
           <p className="mb-2 text-xs font-bold text-muted-foreground">نمودار وابستگی‌ها</p>
           <div className="flex flex-wrap gap-1.5">
-            {MODULE_GROUPS.map((g) => (
+            {MODULE_GROUPS.filter((g) => TOGGLABLE_MODULES.some((m) => m.group === g.id)).map((g) => (
               <div key={g.id} className="flex items-center gap-1.5 text-[11px]">
                 <span className={`size-2.5 rounded-full ${g.color}`} />
                 {g.label}
@@ -190,10 +193,12 @@ export function ModuleManagerCard({
         </CardContent>
       </Card>
 
-      {/* Module Groups */}
+      {/* Module Groups — only show groups that have toggleable modules */}
       <div className="space-y-6">
-        {MODULE_GROUPS.map((group) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
+        {MODULE_GROUPS.filter((group) =>
+          TOGGLABLE_MODULES.some((m) => m.group === group.id),
+        ).map((group) => {
+          const groupModules = TOGGLABLE_MODULES.filter((m) => m.group === group.id);
           if (groupModules.length === 0) return null;
 
           return (
