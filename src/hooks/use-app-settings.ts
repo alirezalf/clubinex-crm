@@ -33,13 +33,13 @@ export const ACCENTS: Record<
 
 export const FONTS: Record<string, { label: string; family: string }> = {
   default: {
-    label: "پیش‌فرض برنامه",
+    label: "پیش‌فرض برنامه (وزیرمتن)",
     family: "'Vazirmatn', Tahoma, 'Segoe UI', sans-serif",
   },
-  tahoma: { label: "تاهوما", family: "Tahoma, 'Segoe UI', sans-serif" },
   vazirmatn: { label: "وزیرمتن", family: "'Vazirmatn', Tahoma, sans-serif" },
-  iransansx: { label: "ایران‌سنس", family: "'IRANSansX', Tahoma, sans-serif" },
   shabnam: { label: "شبنم", family: "'Shabnam', Tahoma, sans-serif" },
+  sahel: { label: "صحت", family: "'Sahel', Tahoma, sans-serif" },
+  tahoma: { label: "تاهوما (سیستمی)", family: "Tahoma, 'Segoe UI', sans-serif" },
 };
 
 /** Load app settings (accent, font, brand, license, …). */

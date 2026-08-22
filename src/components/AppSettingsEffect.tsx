@@ -6,11 +6,40 @@ import { api } from "@/convex/_generated/api";
 import { ACCENTS, FONTS } from "@/hooks/use-app-settings";
 import { useQuery } from "convex/react";
 import { useTheme } from "next-themes";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+
+let fontGuardStyle: HTMLStyleElement | null = null;
+
+/**
+ * Applies the chosen font with the highest possible priority:
+ *  - sets the shared `--font-sans` / `--default-font-family` tokens (used by
+ *    Tailwind preflight, `font-sans` utilities and every inherited element),
+ *  - sets the inline `font-family` on `<html>` and `<body>`,
+ *  - injects a `!important` guard rule so no stylesheet ordering can win.
+ */
+function applyFont(family: string) {
+  const root = document.documentElement;
+  root.style.setProperty("--font-sans", family);
+  root.style.setProperty("--default-font-family", family);
+  document.body.style.fontFamily = family;
+
+  if (!fontGuardStyle) {
+    fontGuardStyle = document.createElement("style");
+    fontGuardStyle.setAttribute("data-app-font-guard", "true");
+    document.head.appendChild(fontGuardStyle);
+  }
+  fontGuardStyle.textContent = `
+    html, body { font-family: ${family} !important; }
+    :root { --font-sans: ${family} !important; --default-font-family: ${family} !important; }
+  `;
+}
 
 export function AppSettingsEffect() {
   const settings = useQuery(api.settings.appSettings);
   const { resolvedTheme } = useTheme();
+  // Latest font key, so a slow `document.fonts.ready` can't re-apply an old
+  // choice after the user already picked a new one.
+  const fontKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!settings) return;
@@ -18,9 +47,17 @@ export function AppSettingsEffect() {
 
     // Font — set the shared --font-sans token so every element (including
     // `font-sans` utilities, headings, menus and footers) follows the choice.
-    const font = FONTS[settings.font] ?? FONTS.default;
-    root.style.setProperty("--font-sans", font.family);
-    document.body.style.fontFamily = font.family;
+    const fontKey = settings.font || "default";
+    const font = FONTS[fontKey] ?? FONTS.default;
+    fontKeyRef.current = fontKey;
+    applyFont(font.family);
+    // Re-apply once webfonts finish loading so a slow CDN can't leave the
+    // fallback visible forever.
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (fontKeyRef.current === fontKey) applyFont(font.family);
+      });
+    }
 
     // Accent color only tweaks the default light/dark glass themes; curated
     // themes (clay, ocean, …) carry their own full palette.

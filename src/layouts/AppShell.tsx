@@ -125,7 +125,20 @@ function NavLinkItem({
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  hideSidebar = false,
+  hideToolbar = false,
+  hideFooter = false,
+}: {
+  children: ReactNode;
+  /** Hide the desktop sidebar entirely (used by immersive pages). */
+  hideSidebar?: boolean;
+  /** Hide the top toolbar/header entirely (used by immersive pages). */
+  hideToolbar?: boolean;
+  /** Hide the app footer entirely (used by immersive pages). */
+  hideFooter?: boolean;
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const { user, signOut, isLoading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -318,6 +331,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="lg:flex">
         {/* sidebar (desktop) */}
+        {!hideSidebar && (
         <aside className={cn("hidden shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-e lg:border-white/60 lg:bg-white/40 lg:py-5 lg:backdrop-blur-xl dark:lg:border-white/10 dark:lg:bg-slate-950/40 transition-all duration-300 relative", collapsed ? "lg:w-20 lg:px-2" : "lg:w-64 lg:px-4")}>
     <button onClick={() => setCollapsed(!collapsed)} className="absolute left-2 top-6 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md z-50 hover:scale-110 transition-transform">
       {collapsed ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
@@ -533,10 +547,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenu>
           </div>
         </aside>
+        )}
 
         {/* main column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* toolbar */}
+          {!hideToolbar && (
           <header className="sticky top-0 z-40 border-b border-white/60 bg-white/55 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/50">
             <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
               {/* mobile: hamburger + brand */}
@@ -916,6 +932,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* top tab row — desktop only; mobile uses the hamburger drawer */}
             <ToolbarNav items={allToolbarItems} badgeCountFor={badgeCountFor} />
           </header>
+          )}
 
           <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
             <motion.div
@@ -929,27 +946,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
 
           {/* app footer */}
+          {!hideFooter && (
           <footer className="border-t border-white/60 bg-white/30 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/30">
-            <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-5 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex items-center gap-3">
+            <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-6">
+              <div className="flex items-center gap-2.5">
                 <img
                   src={logo}
                   alt={brandName}
-                  width={30}
-                  height={30}
-                  className="rounded-lg"
+                  width={24}
+                  height={24}
+                  className="rounded-md"
                 />
                 <div>
-                  <div className="font-bold">{brandName}</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-sm font-bold">{brandName}</div>
+                  <div className="text-[11px] text-muted-foreground">
                     باشگاه مشتریان شما — CRM یکپارچه با تقویم شمسی
                   </div>
                 </div>
               </div>
 
-              <JalaliClock />
+              <div className="hidden sm:block">
+                <JalaliClock />
+              </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 <NavLink to="/guide" className="hover:text-foreground">
                   راهنمای استفاده
                 </NavLink>
@@ -965,6 +985,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           </footer>
+          )}
         </div>
       </div>
 
