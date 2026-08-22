@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { JalaliDatePicker } from "@/components/JalaliDatePicker";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import type { ActivityForm } from "./activityTypes";
@@ -111,12 +111,11 @@ export function ActivityDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>تاریخ سررسید (شمسی)</Label>
-              <div className="glass-soft rounded-xl p-2">
-                <JalaliDatePicker
-                  value={form.dueDate ?? undefined}
-                  onChange={(d) => setForm({ ...form, dueDate: d })}
-                />
-              </div>
+              <JalaliDateField
+                value={form.dueDate ?? undefined}
+                onChange={(d) => setForm({ ...form, dueDate: d })}
+                placeholder="انتخاب تاریخ سررسید"
+              />
             </div>
             <div className="space-y-1.5">
               <Label>ساعت</Label>

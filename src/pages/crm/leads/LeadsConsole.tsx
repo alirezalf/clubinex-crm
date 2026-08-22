@@ -20,19 +20,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { JalaliDatePicker } from "@/components/JalaliDatePicker";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { formatPrice } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftRight,
   Loader2,
   Pencil,
+  CalendarClock,
+  CalendarX,
   Plus,
   Search,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
+import { formatJalali } from "@/lib/jalali";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -100,6 +103,7 @@ export function LeadsConsole() {
       source: l.source,
       status: l.status,
       notes: l.notes ?? "",
+      nextFollowUp: l.nextFollowUp,
     });
     setOpen(true);
   };
@@ -128,6 +132,7 @@ export function LeadsConsole() {
         source: form.source,
         status: form.status,
         notes: form.notes || undefined,
+        nextFollowUp: form.nextFollowUp,
       };
       if (editing) {
         await updateLead({ id: editing as never, ...payload });
@@ -320,11 +325,19 @@ export function LeadsConsole() {
                       .filter(Boolean)
                       .join(" · ") || "—"}
                   </p>
-                  {l.notes && (
-                    <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                      {l.notes}
-                    </p>
-                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {l.nextFollowUp && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                        <CalendarClock className="size-3" />
+                        پیگیری: {formatJalali(new Date(l.nextFollowUp))}
+                      </span>
+                    )}
+                    {l.notes && (
+                      <span className="line-clamp-1 text-xs text-muted-foreground">
+                        {l.notes}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
@@ -465,6 +478,38 @@ export function LeadsConsole() {
                 </Select>
               </div>
             </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>تاریخ پیگیری بعدی (شمسی)</Label>
+                <JalaliDateField
+                  value={
+                    form.nextFollowUp ? new Date(form.nextFollowUp) : null
+                  }
+                  onChange={(d) =>
+                    setForm({ ...form, nextFollowUp: d.getTime() })
+                  }
+                  placeholder="انتخاب تاریخ پیگیری"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="invisible">حذف</Label>
+                {form.nextFollowUp ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-10 w-full rounded-xl text-xs text-muted-foreground"
+                    onClick={() =>
+                      setForm({ ...form, nextFollowUp: undefined })
+                    }
+                  >
+                    <CalendarX className="size-4" />
+                    حذف تاریخ پیگیری
+                  </Button>
+                ) : (
+                  <div className="h-10" />
+                )}
+              </div>
+            </div>
             <div className="space-y-1.5">
               <Label>یادداشت</Label>
               <Textarea
@@ -576,14 +621,13 @@ export function LeadsConsole() {
               </div>
               <div className="space-y-1.5">
                 <Label>تاریخ بسته شدن (شمسی)</Label>
-                <div className="glass-soft rounded-xl p-2">
-                  <JalaliDatePicker
-                    value={convertForm.expectedClose ?? undefined}
-                    onChange={(d) =>
-                      setConvertForm({ ...convertForm, expectedClose: d })
-                    }
-                  />
-                </div>
+                <JalaliDateField
+                  value={convertForm.expectedClose ?? undefined}
+                  onChange={(d) =>
+                    setConvertForm({ ...convertForm, expectedClose: d })
+                  }
+                  placeholder="انتخاب تاریخ بسته شدن"
+                />
               </div>
             </div>
             <div className="space-y-1.5">

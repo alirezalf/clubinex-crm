@@ -9,9 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { dateToIso, isoToDate } from "@/lib/jalali";
 import {
   Select,
   SelectContent,
@@ -401,27 +403,25 @@ export function CampaignsConsole() {
                   }
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>شروع</Label>
-                  <Input
-                    dir="ltr"
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      setForm({ ...form, startDate: e.target.value })
+                  <JalaliDateField
+                    value={isoToDate(form.startDate)}
+                    onChange={(d) =>
+                      setForm({ ...form, startDate: dateToIso(d) })
                     }
+                    placeholder="انتخاب تاریخ شروع"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label>پایان</Label>
-                  <Input
-                    dir="ltr"
-                    type="date"
-                    value={form.endDate}
-                    onChange={(e) =>
-                      setForm({ ...form, endDate: e.target.value })
+                  <JalaliDateField
+                    value={isoToDate(form.endDate)}
+                    onChange={(d) =>
+                      setForm({ ...form, endDate: dateToIso(d) })
                     }
+                    placeholder="انتخاب تاریخ پایان"
                   />
                 </div>
               </div>

@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AppShell } from "@/layouts/AppShell";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Card, CardContent } from "@/components/ui/card";
+import { dateToIso, isoToDate } from "@/lib/jalali";
 import {
   Table,
   TableBody,
@@ -204,14 +206,13 @@ export default function ExpensesPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>تاریخ (میلادی)</Label>
-                  <Input
-                    type="date"
-                    required
-                    value={formData.date}
-                    onChange={(e) =>
-                      setFormData({ ...formData, date: e.target.value })
+                  <Label>تاریخ (شمسی)</Label>
+                  <JalaliDateField
+                    value={isoToDate(formData.date)}
+                    onChange={(d) =>
+                      setFormData({ ...formData, date: dateToIso(d) })
                     }
+                    placeholder="انتخاب تاریخ هزینه"
                   />
                 </div>
                 <div className="space-y-2">

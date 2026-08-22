@@ -28,6 +28,7 @@ import {
   MessageCircle,
   Paperclip,
   Plus,
+  Search,
   Send,
   Smile,
   Users,
@@ -35,6 +36,19 @@ import {
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import TextareaAutosize from "react-textarea-autosize";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export default function Chat() {
   const { user } = useAuth();
@@ -214,7 +228,7 @@ export default function Chat() {
               یک نفر از اعضای باشگاه را برای گپ‌زدن انتخاب کنید.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-80 space-y-1 overflow-y-auto mt-2">
+          <div className="mt-2 space-y-3">
             {!members ? (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -229,31 +243,63 @@ export default function Chat() {
                 </p>
               </div>
             ) : (
-              members.map((m) => (
-                <button
-                  key={m._id}
-                  onClick={() => handleStart(m._id)}
-                  disabled={starting}
-                  className="flex w-full items-center gap-4 rounded-2xl border border-transparent p-3 text-start transition-colors hover:border-primary/20 hover:bg-primary/5 disabled:opacity-60"
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full justify-start gap-2 rounded-xl px-3 font-normal text-muted-foreground"
+                  >
+                    <Search className="size-4 shrink-0" />
+                    <span className="flex-1 truncate text-start">
+                      جستجو و انتخاب عضو…
+                    </span>
+                    <ChevronDown className="size-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-[min(92vw,24rem)] p-0 rounded-2xl"
                 >
-                  <div className="flex size-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 font-bold dark:bg-slate-800 dark:text-slate-300">
-                    {m.name.slice(0, 2)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{m.name}</p>
-                    {m.email && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {m.email}
-                      </p>
-                    )}
-                  </div>
-                  {starting ? (
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                  ) : (
-                    <ChevronDown className="size-4 text-muted-foreground opacity-50 -rotate-90" />
-                  )}
-                </button>
-              ))
+                  <Command>
+                    <CommandInput placeholder="جستجوی نام یا ایمیل…" />
+                    <CommandList className="scrollbar-hide max-h-72">
+                      <CommandEmpty>عضوی یافت نشد</CommandEmpty>
+                      <CommandGroup heading="اعضای باشگاه">
+                        {members.map((m) => (
+                          <CommandItem
+                            key={m._id}
+                            value={`${m.name} ${m.email ?? ""}`}
+                            onSelect={() => handleStart(m._id)}
+                            disabled={starting}
+                            className="flex items-center gap-3 py-2.5"
+                          >
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {m.name.slice(0, 2)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-bold">
+                                {m.name}
+                              </p>
+                              {m.email && (
+                                <p className="truncate text-xs text-muted-foreground">
+                                  {m.email}
+                                </p>
+                              )}
+                            </div>
+                            <MessageCircle className="size-4 shrink-0 text-muted-foreground/50" />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            )}
+            {starting && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin text-primary" />
+                در حال شروع گفت‌وگو…
+              </div>
             )}
           </div>
         </DialogContent>

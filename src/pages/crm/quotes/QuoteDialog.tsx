@@ -5,8 +5,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { dateToIso, isoToDate } from "@/lib/jalali";
 import {
   Select,
   SelectContent,
@@ -137,11 +139,10 @@ export function QuoteDialog({
           </div>
           <div className="space-y-1.5">
             <Label>اعتبار تا تاریخ</Label>
-            <Input
-              dir="ltr"
-              type="date"
-              value={form.validUntil}
-              onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
+            <JalaliDateField
+              value={isoToDate(form.validUntil)}
+              onChange={(d) => setForm({ ...form, validUntil: dateToIso(d) })}
+              placeholder="انتخاب تاریخ اعتبار"
             />
           </div>
           <div className="space-y-1.5">

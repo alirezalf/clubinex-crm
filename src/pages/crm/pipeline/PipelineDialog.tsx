@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { JalaliDatePicker } from "@/components/JalaliDatePicker";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import type { DealForm } from "./pipelineTypes";
@@ -114,12 +114,11 @@ export function PipelineDialog({
             </div>
             <div className="space-y-1.5">
               <Label>تاریخ بسته شدن (شمسی)</Label>
-              <div className="glass-soft rounded-xl p-2">
-                <JalaliDatePicker
-                  value={form.expectedClose ?? undefined}
-                  onChange={(d) => setForm({ ...form, expectedClose: d })}
-                />
-              </div>
+              <JalaliDateField
+                value={form.expectedClose ?? undefined}
+                onChange={(d) => setForm({ ...form, expectedClose: d })}
+                placeholder="انتخاب تاریخ بسته شدن"
+              />
             </div>
           </div>
           <div className="space-y-1.5">

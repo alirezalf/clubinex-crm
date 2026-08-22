@@ -103,6 +103,7 @@ const schema = defineSchema(
       territoryId: v.optional(v.id("territories")),
       notes: v.optional(v.string()),
       ownerId: v.id("users"),
+      nextFollowUp: v.optional(v.number()), // epoch ms — پیگیری بعدی
       createdAt: v.number(),
       updatedAt: v.number(),
     }).index("by_owner", ["ownerId"]),

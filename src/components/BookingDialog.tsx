@@ -4,15 +4,14 @@
  */
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { JalaliDatePicker } from "@/components/JalaliDatePicker";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
+import { JalaliDateField } from "@/components/JalaliDateField";
+import { Button } from "@/components/ui/button";import { Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatJalaliLong } from "@/lib/jalali";
 import { cn } from "@/lib/utils";
@@ -113,11 +112,13 @@ export function BookingDialog({ product, open, onOpenChange }: Props) {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="glass-soft rounded-2xl p-4">
-              <JalaliDatePicker
+            <div className="space-y-1.5">
+              <Label>تاریخ (شمسی)</Label>
+              <JalaliDateField
                 value={date}
                 onChange={setDate}
                 minDate={new Date()}
+                placeholder="انتخاب تاریخ رزرو"
               />
             </div>
 

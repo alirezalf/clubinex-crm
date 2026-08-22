@@ -550,7 +550,7 @@ export function AppShell({
         )}
 
         {/* main column */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           {/* toolbar */}
           {!hideToolbar && (
           <header className="sticky top-0 z-40 border-b border-white/60 bg-white/55 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/50">
@@ -571,7 +571,7 @@ export function AppShell({
                   </SheetTrigger>
                   <SheetContent
                     side="right"
-                    className="w-[86%] max-w-xs gap-0 overflow-y-auto p-0"
+                    className="w-[86%] max-w-xs gap-0 overflow-y-auto p-0 scrollbar-hide"
                   >
                     <SheetHeader className="border-b border-white/60 px-4 py-4 text-start dark:border-white/10">
                       <SheetTitle className="flex items-center gap-2.5">
@@ -934,7 +934,7 @@ export function AppShell({
           </header>
           )}
 
-          <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 10 }}

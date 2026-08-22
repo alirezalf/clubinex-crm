@@ -92,6 +92,7 @@ export const createLead = mutation({
     status: v.string(),
     campaignId: v.optional(v.id("campaigns")),
     notes: v.optional(v.string()),
+    nextFollowUp: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const me = await assertStaff(ctx);
@@ -130,6 +131,7 @@ export const updateLead = mutation({
     status: v.string(),
     campaignId: v.optional(v.id("campaigns")),
     notes: v.optional(v.string()),
+    nextFollowUp: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);

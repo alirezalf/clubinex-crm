@@ -33,6 +33,8 @@ export interface LeadForm {
   source: string;
   status: string;
   notes: string;
+  /** Epoch ms of the next follow-up date (optional). */
+  nextFollowUp: number | undefined;
 }
 
 export const EMPTY_LEAD: LeadForm = {
@@ -46,6 +48,7 @@ export const EMPTY_LEAD: LeadForm = {
   source: "website",
   status: "new",
   notes: "",
+  nextFollowUp: undefined,
 };
 
 export interface ConvertForm {

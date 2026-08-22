@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AppShell } from "@/layouts/AppShell";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { Card, CardContent } from "@/components/ui/card";
+import { dateToIso, isoToDate } from "@/lib/jalali";
 import {
   Table,
   TableBody,
@@ -221,17 +223,16 @@ export default function SubscriptionsPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>تاریخ پایان دوره (میلادی)</Label>
-                    <Input
-                      type="date"
-                      required
-                      value={formData.currentPeriodEnd}
-                      onChange={(e) =>
+                    <Label>تاریخ پایان دوره (شمسی)</Label>
+                    <JalaliDateField
+                      value={isoToDate(formData.currentPeriodEnd)}
+                      onChange={(d) =>
                         setFormData({
                           ...formData,
-                          currentPeriodEnd: e.target.value,
+                          currentPeriodEnd: dateToIso(d),
                         })
                       }
+                      placeholder="انتخاب تاریخ پایان دوره"
                     />
                   </div>
                   <div className="space-y-2">

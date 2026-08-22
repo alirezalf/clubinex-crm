@@ -168,6 +168,23 @@ export function toFaDigits(input: string | number): string {
   return String(input).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
 }
 
+/** Parse an ISO "YYYY-MM-DD" string into a local Date (no timezone shift). */
+export function isoToDate(iso: string | undefined | null): Date | undefined {
+  if (!iso) return undefined;
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return undefined;
+  return new Date(y, m - 1, d);
+}
+
+/** Format a Date as an ISO "YYYY-MM-DD" string in the local calendar. */
+export function dateToIso(date: Date | undefined | null): string {
+  if (!date || Number.isNaN(date.getTime())) return "";
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 /** Persian weekday name for a Date. Saturday is the first day of the week. */
 export function jalaliWeekday(date: Date): string {
   return JALALI_WEEKDAYS[(date.getDay() + 1) % 7];

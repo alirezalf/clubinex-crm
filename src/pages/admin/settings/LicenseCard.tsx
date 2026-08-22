@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { JalaliDatePicker } from "@/components/JalaliDatePicker";
+import { JalaliDateField } from "@/components/JalaliDateField";
 import { useMutation } from "convex/react";
 import { CreditCard, Loader2, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -65,7 +65,7 @@ export function LicenseCard({
         {license?.configured ? (
           license.valid ? (
             <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 text-sm py-1">
-              פעال — {license.daysLeft} روز باقی‌مانده (تا {license.expiry})
+              فعال — {license.daysLeft} روز باقی‌مانده (تا {license.expiry})
             </Badge>
           ) : (
             <Badge className="bg-rose-500/15 text-rose-700 hover:bg-rose-500/15 text-sm py-1">
@@ -98,17 +98,20 @@ export function LicenseCard({
 
         <div className="space-y-2">
           <Label>تاریخ انقضای لایسنس (شمسی)</Label>
-          <div className="rounded-xl border bg-background/50 p-2 relative">
-            <JalaliDatePicker
-              value={expiryDate}
-              onChange={setExpiryDate}
-              minDate={new Date()}
-            />
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <JalaliDateField
+                value={expiryDate}
+                onChange={setExpiryDate}
+                minDate={new Date()}
+                placeholder="انتخاب تاریخ انقضا"
+              />
+            </div>
             {expiryDate && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute left-1 top-1 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
+                className="size-10 shrink-0 rounded-xl text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                 onClick={() => setExpiryDate(undefined)}
                 title="حذف تاریخ"
               >
