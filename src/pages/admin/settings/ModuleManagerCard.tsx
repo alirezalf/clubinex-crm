@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Puzzle, ArrowDown, Lock } from "lucide-react";
 import {
@@ -83,7 +83,33 @@ function ModuleToggle({
   );
 }
 
-/** Modules that can be toggled (non-locked, with at least one route) */
+/** Build default module states (all enabled) */
+function buildDefaultStates(): Record<string, boolean> {
+  const states: Record<string, boolean> = {};
+  for (const m of MODULES) states[m.id] = m.locked ? true : true;
+  return states;
+}
+
+/** Parse module states from the settings JSON blob */
+function parseModuleStates(raw: string | undefined): Record<string, boolean> | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const states: Record<string, boolean> = {};
+    for (const m of MODULES) {
+      if (m.locked) {
+        states[m.id] = true;
+      } else {
+        states[m.id] = parsed[m.id] !== "0"; // default: enabled
+      }
+    }
+    return states;
+  } catch {
+    return null;
+  }
+}
+
+/** Modules that can be toggled (non-locked) */
 const TOGGLABLE_MODULES = MODULES.filter((m) => !m.locked);
 
 export function ModuleManagerCard({
@@ -93,31 +119,23 @@ export function ModuleManagerCard({
 }) {
   const setSetting = useMutation(api.settings.set);
 
-  // Parse module states from settings (JSON)
-  const [moduleStates, setModuleStates] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = settings?.modules;
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const states: Record<string, boolean> = {};
-        for (const m of MODULES) {
-          if (m.locked) {
-            states[m.id] = true;
-          } else {
-            states[m.id] = parsed[m.id] !== "0"; // default: enabled
-          }
-        }
-        return states;
-      }
-    } catch {
-      /* ignore */
-    }
-    const states: Record<string, boolean> = {};
-    for (const m of MODULES) states[m.id] = true;
-    return states;
-  });
-
+  // Initialize with defaults — will be overwritten once DB loads
+  const [moduleStates, setModuleStates] = useState<Record<string, boolean>>(buildDefaultStates);
   const [saving, setSaving] = useState(false);
+
+  // Track whether we've synced from the database at least once.
+  // useRef so it survives re-renders without causing a loop.
+  const syncedRef = useRef(false);
+
+  // Sync from DB when settings load (Convex query may resolve after mount)
+  useEffect(() => {
+    if (!settings || syncedRef.current) return;
+    const fromDb = parseModuleStates(settings.modules);
+    if (fromDb) {
+      setModuleStates(fromDb);
+      syncedRef.current = true;
+    }
+  }, [settings]);
 
   const toggleModule = (id: string, wantEnabled: boolean) => {
     setModuleStates((prev) => {
