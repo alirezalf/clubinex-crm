@@ -1,0 +1,1 @@
+const d="data:video/mp2t;base64,aW1wb3J0IHsgaHR0cFJvdXRlciB9IGZyb20gImNvbnZleC9zZXJ2ZXIiOwppbXBvcnQgeyBhdXRoIH0gZnJvbSAiLi9hdXRoIjsKCmNvbnN0IGh0dHAgPSBodHRwUm91dGVyKCk7CgphdXRoLmFkZEh0dHBSb3V0ZXMoaHR0cCk7CgpleHBvcnQgZGVmYXVsdCBodHRwOwo=";export{d as default};
