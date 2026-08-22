@@ -32,6 +32,8 @@ const ALLOWED_KEYS = [
   "quoteHeader",
   "quoteFooter",
   "quoteCompanyName",
+  // module toggles (JSON string: { "moduleId": "0"|"1" })
+  "modules",
 ] as const;
 type SettingKey = (typeof ALLOWED_KEYS)[number];
 
@@ -60,6 +62,7 @@ const DEFAULTS: Record<SettingKey, string> = {
   quoteHeader: "",
   quoteFooter: "",
   quoteCompanyName: "",
+  modules: "{}",
 };
 
 async function getSetting(ctx: Parameters<typeof isAdminUser>[0], key: string) {

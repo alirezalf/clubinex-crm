@@ -15,6 +15,7 @@ import {
   Database,
   ChevronLeft,
   FileText,
+  Puzzle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +26,13 @@ import { LicenseCard } from "./settings/LicenseCard";
 import { NavOrderCard } from "./settings/NavOrderCard";
 import { IntegrationsCard } from "./settings/IntegrationsCard";
 import { InvoiceTemplateCard } from "./settings/InvoiceTemplateCard";
+import { ModuleManagerCard } from "./settings/ModuleManagerCard";
 
 const SETTINGS_TABS = [
+  { id: "modules", label: "مدیریت ماژول‌ها", icon: Puzzle },
   { id: "appearance", label: "ظاهر و برند", icon: Palette },
-  { id: "nav", label: "منوها و دسترسی", icon: LayoutTemplate },
   { id: "invoicing", label: "قالب فاکتور", icon: FileText },
+  { id: "nav", label: "منوها و دسترسی", icon: LayoutTemplate },
   { id: "integrations", label: "یکپارچه‌سازی‌ها", icon: Unplug },
   { id: "license", label: "اشتراک و لایسنس", icon: CreditCard },
   { id: "data", label: "داده‌های سیستم", icon: Database },
@@ -98,6 +101,12 @@ export default function SettingsPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 glass rounded-3xl p-6 min-h-[500px] border bg-card/40 shadow-sm">
+          {activeTab === "modules" && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <ModuleManagerCard settings={settings} />
+            </div>
+          )}
+
           {activeTab === "appearance" && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <AppearanceCard settings={settings} />

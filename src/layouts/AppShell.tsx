@@ -64,6 +64,7 @@ import {
   ADMIN_NAV_ITEMS,
   ALL_NAV_ITEMS,
 } from "./navItems";
+import { filterRoutesByModules, isModuleEnabled } from "@/lib/modules";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 // Remembered sidebar scroll across route changes (AppShell unmounts per route).
@@ -378,7 +379,8 @@ export function AppShell({
     const i = navOrder.indexOf(to);
     return i === -1 ? navOrder.length + 1000 : i;
   };
-  const mainNavItems = [...NAV_ITEMS].sort(
+  // Filter items by enabled modules
+  const mainNavItems = filterRoutesByModules([...NAV_ITEMS], settings).sort(
     (a, b) => orderIndexOf(a.to) - orderIndexOf(b.to),
   );
 
@@ -388,7 +390,8 @@ export function AppShell({
       return NAV_ITEMS.some((n) => n.to === item.to);
     }
     return true; // Admins see everything
-  }).sort((a: any, b: any) => orderIndexOf(a.to) - orderIndexOf(b.to));
+  }).filter((item: any) => filterRoutesByModules([item], settings).length > 0)
+    .sort((a: any, b: any) => orderIndexOf(a.to) - orderIndexOf(b.to));
 
   // Flat, filtered result list used while the sidebar search is active.
   const searchResults: SearchResultItem[] = searching
@@ -589,10 +592,13 @@ export function AppShell({
             ) : (
               <>
                 {isAdmin &&
-                  SIDEBAR_SECTIONS.map((section) =>
+                  SIDEBAR_SECTIONS.map((section) => {
+                    const filteredItems = filterRoutesByModules(section.items as any, settings) as typeof section.items;
+                    if (filteredItems.length === 0) return null;
+                    return (
                     collapsed ? (
                       <div key={section.id} className="space-y-1">
-                        {section.items.map(({ to, label, icon, badge }) => (
+                        {filteredItems.map(({ to, label, icon, badge }) => (
                           <NavLinkItem
                             key={to}
                             to={to}
@@ -628,7 +634,7 @@ export function AppShell({
                         </button>
                         {sectionsOpen[section.id] && (
                           <div className="space-y-1">
-                            {section.items.map(
+                            {filteredItems.map(
                               ({ to, label, icon, badge }) => (
                                 <NavLinkItem
                                   key={to}
@@ -644,8 +650,9 @@ export function AppShell({
                           </div>
                         )}
                       </div>
-                    ),
-                  )}
+                    )
+                  );
+                  })}
               </>
             )}
           </nav>
