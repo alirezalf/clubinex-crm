@@ -188,14 +188,27 @@ export function getDependents(moduleId: string): string[] {
   return [...new Set(result)];
 }
 
+/** Parse the modules JSON blob from settings */
+function parseModulesJson(settings: Record<string, string> | undefined): Record<string, boolean> {
+  try {
+    if (settings?.modules) {
+      return JSON.parse(settings.modules);
+    }
+  } catch {
+    /* ignore */
+  }
+  return {};
+}
+
 /** Check if a module is enabled based on settings (default: all enabled) */
 export function isModuleEnabled(moduleId: string, settings: Record<string, string> | undefined): boolean {
   if (!settings) return true;
   const mod = MODULES.find((m) => m.id === moduleId);
   if (mod?.locked) return true;
-  const val = settings[`module_${moduleId}`];
-  // Default is "1" (enabled) unless explicitly set to "0"
-  return val !== "0";
+  const parsed = parseModulesJson(settings);
+  // If not in the JSON at all, default is enabled
+  if (!(moduleId in parsed)) return true;
+  return parsed[moduleId] === true;
 }
 
 /** Get all enabled module IDs */
