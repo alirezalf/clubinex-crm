@@ -14,6 +14,7 @@ import {
   Unplug,
   Database,
   ChevronLeft,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +24,12 @@ import { BrandCard } from "./settings/BrandCard";
 import { LicenseCard } from "./settings/LicenseCard";
 import { NavOrderCard } from "./settings/NavOrderCard";
 import { IntegrationsCard } from "./settings/IntegrationsCard";
+import { InvoiceTemplateCard } from "./settings/InvoiceTemplateCard";
 
 const SETTINGS_TABS = [
   { id: "appearance", label: "ظاهر و برند", icon: Palette },
   { id: "nav", label: "منوها و دسترسی", icon: LayoutTemplate },
+  { id: "invoicing", label: "قالب فاکتور", icon: FileText },
   { id: "integrations", label: "یکپارچه‌سازی‌ها", icon: Unplug },
   { id: "license", label: "اشتراک و لایسنس", icon: CreditCard },
   { id: "data", label: "داده‌های سیستم", icon: Database },
@@ -101,6 +104,12 @@ export default function SettingsPage() {
               <div className="border-t pt-8">
                 <BrandCard settings={settings} />
               </div>
+            </div>
+          )}
+
+          {activeTab === "invoicing" && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <InvoiceTemplateCard settings={settings} />
             </div>
           )}
 

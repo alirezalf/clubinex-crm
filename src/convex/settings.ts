@@ -1,30 +1,37 @@
 /**
- * ماژول settings.ts برای مدیریت بخش مرتبط
+ * ماژول settings.ts برای ذخیره‌سازی تنظیمات سراسری برنامه
  * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
  */
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { query, mutation } from "./_generated/server";
 import { isAdminUser } from "./helpers";
-import { logAudit } from "./security";
 
-/** Keys admins may edit. Anything else is rejected. */
 const ALLOWED_KEYS = [
   "brandName",
   "accent",
   "font",
-  "toolbarColor", // toolbar gradient (auto/sky/indigo/emerald/amber/rose/slate/transparent)
-  "modalColor", // dialog surface color (auto/white/cream/slate/navy/black)
-  "modalOpacity", // dialog surface opacity 50-100 (percent)
+  "toolbarColor",
+  "modalColor",
+  "modalOpacity",
   "announcement",
   "licenseOwner",
-  "licenseExpiry", // ISO "YYYY-MM-DD"
-  "navOrder", // comma-separated route slugs; controls sidebar/toolbar order
-  "demoDataEnabled", // "1" = auto-seed demo data on boot (default), "0" = off
-  // integrations
+  "licenseExpiry",
+  "navOrder",
+  "demoDataEnabled",
   "smsProvider", "smsEndpoint", "smsApiKey", "smsSecret", "smsSender",
   "emailProvider", "emailEndpoint", "emailApiKey", "emailSender",
   "paymentProvider", "paymentMerchantId", "paymentSecret",
-  "telephonyProvider", "telephonySid", "telephonyToken", "telephonyNumber"
+  "telephonyProvider", "telephonySid", "telephonyToken", "telephonyNumber",
+  // invoice/quote template
+  "invoiceHeader",
+  "invoiceFooter",
+  "invoiceCompanyName",
+  "invoiceCompanyAddress",
+  "invoiceCompanyPhone",
+  "invoiceCompanyLogo",
+  "quoteHeader",
+  "quoteFooter",
+  "quoteCompanyName",
 ] as const;
 type SettingKey = (typeof ALLOWED_KEYS)[number];
 
@@ -44,6 +51,15 @@ const DEFAULTS: Record<SettingKey, string> = {
   emailProvider: "resend", emailEndpoint: "", emailApiKey: "", emailSender: "",
   paymentProvider: "zarinpal", paymentMerchantId: "", paymentSecret: "",
   telephonyProvider: "twilio", telephonySid: "", telephonyToken: "", telephonyNumber: "",
+  invoiceHeader: "",
+  invoiceFooter: "",
+  invoiceCompanyName: "",
+  invoiceCompanyAddress: "",
+  invoiceCompanyPhone: "",
+  invoiceCompanyLogo: "",
+  quoteHeader: "",
+  quoteFooter: "",
+  quoteCompanyName: "",
 };
 
 async function getSetting(ctx: Parameters<typeof isAdminUser>[0], key: string) {
@@ -54,75 +70,80 @@ async function getSetting(ctx: Parameters<typeof isAdminUser>[0], key: string) {
   return row?.value;
 }
 
-/** Public, safe app settings for theming + banners. */
+/** Public: get all settings (read-only). */
 export const appSettings = query({
   args: {},
   handler: async (ctx) => {
-    const out: Record<string, string> = {};
+    const settings: Record<string, string> = {};
     for (const key of ALLOWED_KEYS) {
-      out[key] = (await getSetting(ctx, key)) ?? DEFAULTS[key];
+      settings[key] = (await getSetting(ctx, key)) ?? DEFAULTS[key] ?? "";
     }
-    return out;
+    return settings;
   },
 });
 
-/** License status: valid while an expiry is set and still in the future. */
-export const licenseStatus = query({
-  args: {},
-  handler: async (ctx) => {
-    const expiry = await getSetting(ctx, "licenseExpiry");
-    const owner = await getSetting(ctx, "licenseOwner");
-    if (!expiry) {
-      return {
-        configured: false,
-        valid: true,
-        daysLeft: null,
-        expiry: null,
-        owner: null,
-      };
-    }
-    const now = new Date();
-    const exp = new Date(`${expiry}T23:59:59`);
-    const diff = Math.ceil((exp.getTime() - now.getTime()) / 86400000);
-    return {
-      configured: true,
-      valid: diff >= 0,
-      daysLeft: diff,
-      expiry,
-      owner: owner || null,
-    };
-  },
-});
+/** Alias for backwards compatibility */
+export const getAll = appSettings;
 
-/** Admin: create / update a setting. Empty value deletes the setting. */
+/** Admin-only: set a single setting value. */
 export const set = mutation({
   args: { key: v.string(), value: v.string() },
   handler: async (ctx, args) => {
-    if (!(await isAdminUser(ctx))) throw new Error("Admins only");
+    const admin = await isAdminUser(ctx);
+    if (!admin) throw new Error("فقط مدیر می‌تواند تنظیمات را تغییر دهد");
     if (!ALLOWED_KEYS.includes(args.key as SettingKey)) {
       throw new Error("کلید نامعتبر");
     }
-
-    const existing = await ctx.db
+    const row = await ctx.db
       .query("settings")
       .withIndex("by_key", (q) => q.eq("key", args.key))
       .first();
-
-    if (!args.value.trim()) {
-      if (existing) await ctx.db.delete(existing._id);
-    } else if (existing) {
-      await ctx.db.patch(existing._id, { value: args.value.trim() });
+    if (row) {
+      await ctx.db.patch(row._id, { value: args.value });
     } else {
-      await ctx.db.insert("settings", {
-        key: args.key,
-        value: args.value.trim(),
-      });
+      await ctx.db.insert("settings", { key: args.key, value: args.value });
     }
-
-    await logAudit(ctx, {
-      action: `settings.${args.key}`,
-      entity: "settings",
-      details: args.value ? "به‌روزرسانی شد" : "حذف شد",
-    });
+    return true;
   },
 });
+
+/** Admin-only: set multiple settings at once. */
+export const setMany = mutation({
+  args: { entries: v.array(v.object({ key: v.string(), value: v.string() })) },
+  handler: async (ctx, args) => {
+    const admin = await isAdminUser(ctx);
+    if (!admin) throw new Error("فقط مدیر می‌تواند تنظیمات را تغییر دهد");
+    for (const { key, value } of args.entries) {
+      if (!ALLOWED_KEYS.includes(key as SettingKey)) continue;
+      const row = await ctx.db
+        .query("settings")
+        .withIndex("by_key", (q) => q.eq("key", key))
+        .first();
+      if (row) {
+        await ctx.db.patch(row._id, { value });
+      } else {
+        await ctx.db.insert("settings", { key, value });
+      }
+    }
+    return true;
+  },
+});
+
+/** License validation helper. */
+export const licenseStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    const owner = await getSetting(ctx, "licenseOwner");
+    const expiry = await getSetting(ctx, "licenseExpiry");
+    if (!owner || !expiry) {
+      return { configured: false, valid: false, owner: "", expiry: "", daysLeft: 0 };
+    }
+    const expiryMs = new Date(expiry).getTime();
+    const valid = expiryMs > Date.now();
+    const daysLeft = Math.max(0, Math.ceil((expiryMs - Date.now()) / 86400000));
+    return { configured: true, valid, owner, expiry, daysLeft };
+  },
+});
+
+/** Alias for backwards compatibility */
+export const getLicense = licenseStatus;

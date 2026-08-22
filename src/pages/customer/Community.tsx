@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { relativeDay } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
-import { Loader2, MessageCircle, PenLine, Send, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Loader2, MessageCircle, PenLine, Send, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, LayoutGrid, Table } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ export default function Community() {
     }
   };
 
+  const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [composeOpen, setComposeOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -107,10 +108,18 @@ export default function Community() {
             بگذارید.
           </p>
         </div>
-        <Button className="rounded-full" onClick={() => setComposeOpen(true)}>
-          <PenLine className="size-4" />
-          پست جدید
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant={viewMode === "card" ? "default" : "outline"} size="icon-sm" className="rounded-full" onClick={() => setViewMode("card")}>
+            <LayoutGrid className="size-4" />
+          </Button>
+          <Button variant={viewMode === "table" ? "default" : "outline"} size="icon-sm" className="rounded-full" onClick={() => setViewMode("table")}>
+            <Table className="size-4" />
+          </Button>
+          <Button className="rounded-full" onClick={() => setComposeOpen(true)}>
+            <PenLine className="size-4" />
+            پست جدید
+          </Button>
+        </div>
       </div>
 
       <div className="mx-auto max-w-3xl space-y-6">
