@@ -3,7 +3,13 @@
  * هم صفحات عمومی و هم پنل/CRM.
  */
 import { api } from "@/convex/_generated/api";
-import { ACCENTS, FONTS } from "@/hooks/use-app-settings";
+import {
+  ACCENTS,
+  DEFAULT_MODAL_COLOR,
+  DEFAULT_MODAL_OPACITY,
+  FONTS,
+  MODAL_COLORS,
+} from "@/hooks/use-app-settings";
 import { useQuery } from "convex/react";
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
@@ -75,6 +81,26 @@ export function AppSettingsEffect() {
       root.style.removeProperty("--chart-1");
       root.style.removeProperty("--sidebar-primary");
     }
+
+    // Modal surface: color + translucency, applied via CSS vars so every
+    // dialog/sheet follows the setting while staying theme-consistent.
+    const modalKey = settings.modalColor || DEFAULT_MODAL_COLOR;
+    const modalBase = MODAL_COLORS[modalKey]?.color ?? "var(--background)";
+    const opacity = Math.min(
+      100,
+      Math.max(50, Number(settings.modalOpacity) || DEFAULT_MODAL_OPACITY),
+    );
+    const modalBg =
+      opacity >= 100
+        ? modalBase
+        : `color-mix(in srgb, ${modalBase} ${opacity}%, transparent)`;
+    root.style.setProperty("--modal-bg", modalBg);
+    // Backdrop follows the same slider (scaled) so it never overpowers the UI.
+    const overlayAlpha = Math.round(opacity * 0.55);
+    root.style.setProperty(
+      "--modal-overlay",
+      `color-mix(in srgb, #020617 ${overlayAlpha}%, transparent)`,
+    );
   }, [settings, resolvedTheme]);
 
   return null;

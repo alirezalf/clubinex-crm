@@ -359,6 +359,41 @@ export const updateOwnProfile = mutation({
 });
 
 /**
+ * Get a fresh upload URL for the signed-in user's avatar image.
+ * Client uploads the file with `fetch(uploadUrl, { method: "POST", body })`
+ * and receives `{ storageId }`, then calls `setProfileImage`.
+ */
+export const generateAvatarUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getMe(ctx);
+    if (!user) throw new Error("ابتدا وارد حساب شوید");
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+/**
+ * Store the uploaded avatar for the signed-in user. The storage URL is
+ * resolved server-side and persisted on the user document.
+ */
+export const setProfileImage = mutation({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, args) => {
+    const user = await getMe(ctx);
+    if (!user) throw new Error("ابتدا وارد حساب شوید");
+    const url = await ctx.storage.getUrl(args.storageId);
+    if (!url) throw new Error("فایل یافت نشد؛ دوباره تلاش کنید");
+    await ctx.db.patch(user._id, { image: url });
+    await logAudit(ctx, {
+      action: "user.avatar_updated",
+      entity: "users",
+      entityId: user._id,
+      details: "کاربر تصویر پروفایل خود را به‌روزرسانی کرد",
+    });
+  },
+});
+
+/**
  * Full records of one member (Vtiger-style record detail): the account,
  * stats, and a merged timeline of orders, bookings, tickets, messages and
  * audit events — so support can open a caller's full history in one screen.

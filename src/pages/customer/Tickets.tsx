@@ -101,20 +101,22 @@ export default function Tickets() {
                 <TableHead className="w-12 text-center text-xs font-semibold">
                   ردیف
                 </TableHead>
-                <TableHead className="text-xs font-semibold">
+                <TableHead className="text-center text-xs font-semibold">
                   عنوان تیکت
                 </TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">
+                <TableHead className="text-center text-xs font-semibold hidden md:table-cell">
                   بخش
                 </TableHead>
-                <TableHead className="text-xs font-semibold hidden sm:table-cell">
+                <TableHead className="text-center text-xs font-semibold hidden sm:table-cell">
                   اولویت
                 </TableHead>
-                <TableHead className="text-xs font-semibold">وضعیت</TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">
+                <TableHead className="text-center text-xs font-semibold">
+                  وضعیت
+                </TableHead>
+                <TableHead className="text-center text-xs font-semibold hidden md:table-cell">
                   آخرین تغییر
                 </TableHead>
-                <TableHead className="text-left text-xs font-semibold">
+                <TableHead className="text-center text-xs font-semibold">
                   عملیات
                 </TableHead>
               </TableRow>
@@ -136,8 +138,8 @@ export default function Tickets() {
                       <TableCell className="text-center font-medium text-muted-foreground">
                         {idx + 1}
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                      <TableCell className="text-center">
+                        <div className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-2">
                           <span className="font-semibold text-sm max-w-[180px] sm:max-w-[300px] truncate">
                             {t.subject}
                           </span>
@@ -154,7 +156,7 @@ export default function Tickets() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell className="hidden text-center md:table-cell">
                         <Badge
                           variant="outline"
                           className={cn(
@@ -165,7 +167,7 @@ export default function Tickets() {
                           {departmentLabel(t.department)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">
+                      <TableCell className="hidden text-center sm:table-cell">
                         <Badge
                           variant="outline"
                           className={cn(
@@ -176,7 +178,7 @@ export default function Tickets() {
                           {PRIORITY[t.priority]?.label}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-center">
                         <Badge
                           variant="outline"
                           className={cn(
@@ -187,12 +189,12 @@ export default function Tickets() {
                           {STATUS[t.status]?.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell className="hidden text-center md:table-cell">
                         <span className="text-xs text-muted-foreground">
                           {relativeDay(t.updatedAt)}
                         </span>
                       </TableCell>
-                      <TableCell className="text-left">
+                      <TableCell className="text-center">
                         <Button
                           variant={isExpanded ? "default" : "ghost"}
                           size="icon"

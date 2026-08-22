@@ -1,11 +1,20 @@
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { ACCENTS, FONTS } from "@/hooks/use-app-settings";
-import { THEMES } from "@/lib/themes";
+import { Slider } from "@/components/ui/slider";
+import {
+  ACCENTS,
+  DEFAULT_MODAL_COLOR,
+  DEFAULT_MODAL_OPACITY,
+  DEFAULT_TOOLBAR_COLOR,
+  FONTS,
+  MODAL_COLORS,
+  TOOLBAR_STYLES,
+} from "@/hooks/use-app-settings";
+import { DEFAULT_THEME, THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { useMutation } from "convex/react";
-import { Check, Loader2, Palette } from "lucide-react";
+import { Check, Loader2, Palette, RotateCcw } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +35,15 @@ export function AppearanceCard({
   const { resolvedTheme, setTheme } = useTheme();
   const [accent, setAccent] = useState(settings?.accent ?? "indigo");
   const [font, setFont] = useState(settings?.font ?? "default");
+  const [toolbarColor, setToolbarColor] = useState(
+    settings?.toolbarColor ?? DEFAULT_TOOLBAR_COLOR,
+  );
+  const [modalColor, setModalColor] = useState(
+    settings?.modalColor ?? DEFAULT_MODAL_COLOR,
+  );
+  const [modalOpacity, setModalOpacity] = useState(
+    Number(settings?.modalOpacity) || DEFAULT_MODAL_OPACITY,
+  );
   const [saving, setSaving] = useState(false);
 
   const activeTheme = resolvedTheme ?? "light";
@@ -35,6 +53,9 @@ export function AppearanceCard({
     try {
       await set({ key: "accent", value: accent });
       await set({ key: "font", value: font });
+      await set({ key: "toolbarColor", value: toolbarColor });
+      await set({ key: "modalColor", value: modalColor });
+      await set({ key: "modalOpacity", value: String(modalOpacity) });
       toast.success("ظاهر برنامه به‌روزرسانی شد");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا در ذخیره");
@@ -43,12 +64,47 @@ export function AppearanceCard({
     }
   };
 
+  const handleReset = async () => {
+    setSaving(true);
+    try {
+      setTheme(DEFAULT_THEME);
+      setAccent("indigo");
+      setFont("default");
+      setToolbarColor(DEFAULT_TOOLBAR_COLOR);
+      setModalColor(DEFAULT_MODAL_COLOR);
+      setModalOpacity(DEFAULT_MODAL_OPACITY);
+      await set({ key: "accent", value: "indigo" });
+      await set({ key: "font", value: "default" });
+      await set({ key: "toolbarColor", value: DEFAULT_TOOLBAR_COLOR });
+      await set({ key: "modalColor", value: DEFAULT_MODAL_COLOR });
+      await set({ key: "modalOpacity", value: String(DEFAULT_MODAL_OPACITY) });
+      toast.success("همه تنظیمات ظاهری به حالت پیش‌فرض بازگشت");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "خطا در بازنشانی");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div>
-      <h2 className="mb-6 flex items-center gap-2 text-xl font-bold">
-        <Palette className="size-5 text-primary" />
-        ظاهر برنامه
-      </h2>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
+          <Palette className="size-5 text-primary" />
+          ظاهر برنامه
+        </h2>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 rounded-full text-xs"
+          onClick={handleReset}
+          disabled={saving}
+          title="بازنشانی همه تغییرات رنگ و تم به حالت پیش‌فرض"
+        >
+          <RotateCcw className="size-3.5" />
+          بازنشانی به پیش‌فرض
+        </Button>
+      </div>
 
       {/* تم‌های آماده */}
       <div className="mb-10">
@@ -73,7 +129,8 @@ export function AppearanceCard({
                     : "border-border hover:border-primary/50 hover:shadow-sm",
                 )}
               >
-                <div className="mb-3 flex h-16 w-full items-end justify-between rounded-xl border p-2"
+                <div
+                  className="mb-3 flex h-16 w-full items-end justify-between rounded-xl border p-2"
                   style={{ backgroundColor: theme.colors[0] }}
                 >
                   <div
@@ -159,7 +216,114 @@ export function AppearanceCard({
         </div>
       </div>
 
-      <div className="mt-8 flex justify-end">
+      {/* رنگ نوار ابزار (تولبار) */}
+      <div className="mt-8">
+        <Label className="text-sm font-semibold">رنگ نوار ابزار بالای پنل</Label>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          {Object.entries(TOOLBAR_STYLES).map(([key, t]) => {
+            const isActive = toolbarColor === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setToolbarColor(key)}
+                className={cn(
+                  "flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-all",
+                  isActive
+                    ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30"
+                    : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                <span
+                  className="size-3.5 rounded-full border border-white/40 bg-gradient-to-r shadow-sm"
+                  style={
+                    key === "transparent"
+                      ? { background: "repeating-linear-gradient(45deg, #cbd5e1 0 2px, transparent 2px 4px)" }
+                      : undefined
+                  }
+                />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          رنگ پس‌زمینهٔ نوار دسترسی سریع را مشخص می‌کند.
+        </p>
+      </div>
+
+      {/* مودال‌ها: رنگ و شفافیت */}
+      <div className="mt-8 rounded-2xl border border-white/10 bg-background/40 p-4">
+        <Label className="text-sm font-semibold">مودال‌ها — رنگ و شفافیت</Label>
+        <p className="mt-1 text-xs text-muted-foreground">
+          رنگ پس‌زمینه و میزان شفافیت پنجره‌های مودال را هماهنگ با تم برنامه
+          تعیین کنید.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {Object.entries(MODAL_COLORS).map(([key, m]) => {
+            const isActive = modalColor === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setModalColor(key)}
+                className={cn(
+                  "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all",
+                  isActive
+                    ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30"
+                    : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                <span
+                  className="size-4 rounded-md border border-black/10 shadow-inner"
+                  style={{
+                    backgroundColor:
+                      m.color === "var(--background)"
+                        ? "oklch(0.95 0.01 250)"
+                        : m.color,
+                  }}
+                />
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-5">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-semibold">
+              شفافیت پس‌زمینهٔ مودال
+            </Label>
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+              {modalOpacity}٪
+            </span>
+          </div>
+          <Slider
+            value={[modalOpacity]}
+            min={50}
+            max={100}
+            step={5}
+            onValueChange={(v) => setModalOpacity(v[0] ?? 100)}
+            className="mt-3"
+          />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            ۱۰۰٪ یعنی کاملاً مات؛ کاهش آن پس‌زمینهٔ مودال را شفاف‌تر می‌کند.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 rounded-full text-xs"
+          onClick={handleReset}
+          disabled={saving}
+        >
+          <RotateCcw className="size-3.5" />
+          بازنشانی همه
+        </Button>
         <Button
           onClick={handleSave}
           disabled={saving}

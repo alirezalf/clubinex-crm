@@ -3,6 +3,11 @@ import { NavLink } from "react-router";
 import { cn } from "@/lib/utils";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { Button } from "./ui/button";
+import {
+  DEFAULT_TOOLBAR_COLOR,
+  TOOLBAR_STYLES,
+} from "@/hooks/use-app-settings";
+import { useAppSettings } from "@/hooks/use-app-settings";
 
 let savedScrollLeft = 0;
 
@@ -16,6 +21,9 @@ export function ToolbarNav({
   const navRef = useRef<HTMLElement>(null);
   const [showLeft, setShowLeft] = useState(false);
   const [showRight, setShowRight] = useState(false);
+  const { settings } = useAppSettings();
+  const toolbarKey = settings?.toolbarColor || DEFAULT_TOOLBAR_COLOR;
+  const toolbarStyle = TOOLBAR_STYLES[toolbarKey] ?? TOOLBAR_STYLES.auto;
 
   const checkScroll = () => {
     if (navRef.current) {
@@ -69,7 +77,13 @@ export function ToolbarNav({
   };
 
   return (
-    <div className="relative hidden md:flex border-t border-white/60 bg-gradient-to-r from-sky-50/50 via-indigo-50/50 to-purple-50/50 dark:border-white/10 dark:from-sky-950/20 dark:via-indigo-950/20 dark:to-purple-950/20 group">
+    <div
+      className={cn(
+        "relative hidden md:flex border-t border-white/60 bg-gradient-to-r group dark:border-white/10",
+        toolbarStyle.light,
+        toolbarStyle.dark,
+      )}
+    >
       {showRight && (
         <div className="absolute right-0 top-0 bottom-0 flex items-center justify-center bg-gradient-to-l from-sky-50/90 via-sky-50/70 to-transparent dark:from-sky-950/90 dark:via-sky-950/70 z-10 px-2">
           <Button variant="ghost" size="icon" className="size-7 rounded-full shadow-sm bg-background/50 hover:bg-background" onClick={() => scrollBy(200)}>

@@ -162,12 +162,18 @@ export const TOP_ADMIN_ITEMS = [
   { to: "/admin/settings", label: "تنظیمات", icon: Settings },
 ] as const;
 
+/**
+ * Default toolbar / full-menu order, grouped so related modules sit together:
+ *   پایه ← CRM ← فروش و مالی و بازاریابی ← پروژه و بهره‌وری ← هوش مصنوعی ←
+ *   پشتیبانی ← مدیریت ← گزارش‌ها
+ * Users can still override this per-install via Settings → منوها و دسترسی.
+ */
 export const ALL_NAV_ITEMS = [
   ...NAV_ITEMS,
   ...CRM_NAV_ITEMS,
+  ...SALES_NAV_ITEMS,
   ...PRODUCTIVITY_NAV_ITEMS,
   ...AI_NAV_ITEMS,
-  ...SALES_NAV_ITEMS,
   ...SUPPORT_NAV_ITEMS,
   ...ADMIN_NAV_ITEMS,
   ...TOP_ADMIN_ITEMS,

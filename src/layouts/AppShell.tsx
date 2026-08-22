@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -260,12 +260,6 @@ export function AppShell({
     }
   };
 
-  const initials = (user?.name || "C")
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("");
-
   const brandName = settings?.brandName || "Clubinex";
   const jalaliYear = toFaDigits(toJalali(new Date()).jy);
   const licenseWarn =
@@ -484,12 +478,11 @@ export function AppShell({
                   className="h-auto w-full justify-start gap-3 rounded-2xl px-2 py-2"
                   disabled={isLoading}
                 >
-                  <Avatar className="size-9">
-                    <AvatarImage src={user?.image || ""} />
-                    <AvatarFallback className="bg-primary/15 text-primary">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    name={user?.name}
+                    image={user?.image}
+                    className="size-9"
+                  />
                   <span className="min-w-0 flex-1 text-start">
                     <span className="block truncate text-sm font-medium">
                       {user?.name || "عضو"}
@@ -771,12 +764,11 @@ export function AppShell({
                         <ThemeToggle />
                       </div>
                       <div className="flex items-center gap-3 rounded-2xl bg-white/50 px-3 py-2.5 dark:bg-white/5">
-                        <Avatar className="size-9">
-                          <AvatarImage src={user?.image || ""} />
-                          <AvatarFallback className="bg-primary/15 text-primary">
-                            {initials}
-                          </AvatarFallback>
-                        </Avatar>
+                        <UserAvatar
+                          name={user?.name}
+                          image={user?.image}
+                          className="size-9"
+                        />
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-medium">
                             {user?.name || "عضو"}
@@ -866,12 +858,11 @@ export function AppShell({
                       className="h-10 gap-2 rounded-full px-2 lg:hidden"
                       disabled={isLoading}
                     >
-                      <Avatar className="size-8">
-                        <AvatarImage src={user?.image || ""} />
-                        <AvatarFallback className="bg-primary/15 text-primary">
-                          {initials}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        name={user?.name}
+                        image={user?.image}
+                        className="size-8"
+                      />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">

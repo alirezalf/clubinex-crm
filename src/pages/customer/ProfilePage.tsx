@@ -8,17 +8,31 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/UserAvatar";
 import { ROLE_LABELS } from "@/lib/roles";
 import { formatJalaliLong } from "@/lib/jalali";
 import { toast } from "sonner";
-import { CircleUserRound, KeyRound, Loader2, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  CircleUserRound,
+  ImagePlus,
+  KeyRound,
+  Loader2,
+  Save,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 export default function ProfilePage() {
   const { user, isLoading } = useAuth();
   const updateProfile = useMutation(api.users.updateOwnProfile);
+  const generateAvatarUploadUrl = useMutation(
+    api.users.generateAvatarUploadUrl,
+  );
+  const setProfileImage = useMutation(api.users.setProfileImage);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -49,11 +63,36 @@ export default function ProfilePage() {
     );
   }
 
-  const initials = (user.name || "C")
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("");
+  const handleAvatarFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("فقط فایل تصویر مجاز است");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("حجم تصویر باید کمتر از ۲ مگابایت باشد");
+      return;
+    }
+    setUploading(true);
+    try {
+      const uploadUrl = await generateAvatarUploadUrl();
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!res.ok) throw new Error("آپلود تصویر ناموفق بود");
+      const { storageId } = (await res.json()) as { storageId: string };
+      await setProfileImage({ storageId: storageId as never });
+      toast.success("تصویر پروفایل با موفقیت آپلود شد");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "خطا در آپلود تصویر",
+      );
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -95,12 +134,11 @@ export default function ProfilePage() {
         {/* identity card */}
         <Card>
           <CardContent className="flex flex-col items-center gap-4 p-6 sm:flex-row sm:items-center sm:gap-5">
-            <Avatar className="size-20">
-              <AvatarImage src={user.image || image || ""} />
-              <AvatarFallback className="bg-primary/15 text-xl text-primary">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+              name={user.name}
+              image={user.image || image}
+              className="size-20 text-2xl"
+            />
             <div className="min-w-0 flex-1 text-center sm:text-start">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <h2 className="text-lg font-extrabold tracking-tight">
@@ -185,20 +223,85 @@ export default function ProfilePage() {
                 rows={3}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pf-image">آدرس تصویر پروفایل (اختیاری)</Label>
-              <Input
-                id="pf-image"
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                placeholder="https://…"
-                dir="ltr"
-                className="h-11 text-start"
-              />
-              <p className="text-xs text-muted-foreground">
-                لینک مستقیم یک تصویر را وارد کنید تا به‌عنوان آواتار نمایش داده
-                شود.
-              </p>
+            <div className="space-y-3 rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <Label className="text-sm font-bold">تصویر پروفایل</Label>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    یک تصویر از دستگاه خود انتخاب کنید (حداکثر ۲ مگابایت).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    id="pf-image-file"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleAvatarFile(f);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 rounded-full"
+                    disabled={uploading}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {uploading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
+                    {uploading ? "در حال آپلود…" : "انتخاب تصویر"}
+                  </Button>
+                  {image && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5 rounded-full text-destructive hover:bg-destructive/10"
+                      onClick={async () => {
+                        setImage("");
+                        try {
+                          await updateProfile({
+                            name,
+                            phone,
+                            nationalCode,
+                            address,
+                            birthday,
+                            image: "",
+                          });
+                          toast.success("تصویر پروفایل حذف شد");
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error
+                              ? err.message
+                              : "خطا در حذف تصویر",
+                          );
+                        }
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                      حذف
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <ImagePlus className="size-4 shrink-0 text-muted-foreground" />
+                <Input
+                  id="pf-image"
+                  value={image.startsWith("http") ? image : ""}
+                  onChange={(e) => setImage(e.target.value)}
+                  placeholder="یا آدرس مستقیم تصویر: https://…"
+                  dir="ltr"
+                  className="h-10 text-start"
+                />
+              </div>
             </div>
 
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
