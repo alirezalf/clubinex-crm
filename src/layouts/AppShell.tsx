@@ -38,7 +38,10 @@ import { motion } from "framer-motion";
 import logo from "@/assets/clubinex-mark.svg";
 import {
   BarChart3,
+  ChevronDown,
   CircleUserRound,
+  Contact,
+  Headset,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -46,6 +49,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShoppingCart,
   X,
 } from "lucide-react";
 import {
@@ -58,7 +62,70 @@ import {
   ADMIN_NAV_ITEMS,
   ALL_NAV_ITEMS,
 } from "./navItems";
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+
+// Remembered sidebar scroll across route changes (AppShell unmounts per route).
+let savedSidebarScrollTop = 0;
+
+/** Collapsible sidebar groups — items nest under these section headers. */
+const SIDEBAR_SECTIONS: {
+  id: string;
+  title: string;
+  icon: typeof LayoutDashboard;
+  items: {
+    to: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge: string | null;
+  }[];
+}[] = [
+  {
+    id: "crm",
+    title: "CRM",
+    icon: Contact,
+    items: CRM_NAV_ITEMS.map((i) => ({ ...i, badge: null as string | null })),
+  },
+  {
+    id: "sales",
+    title: "فروش",
+    icon: ShoppingCart,
+    items: SALES_NAV_ITEMS.map((i) => ({
+      ...i,
+      badge: null as string | null,
+    })),
+  },
+  {
+    id: "support",
+    title: "پشتیبانی",
+    icon: Headset,
+    items: SUPPORT_NAV_ITEMS.map((i) => ({
+      ...i,
+      badge: (i.badge as string | null) ?? null,
+    })),
+  },
+  {
+    id: "reports",
+    title: "گزارش‌ها",
+    icon: BarChart3,
+    items: [
+      {
+        to: "/crm/reports",
+        label: "گزارش‌های فروش",
+        icon: BarChart3,
+        badge: null,
+      },
+    ],
+  },
+  {
+    id: "admin",
+    title: "مدیریت باشگاه",
+    icon: ShieldCheck,
+    items: ADMIN_NAV_ITEMS.map((i) => ({
+      ...i,
+      badge: null as string | null,
+    })),
+  },
+];
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { useMutation, useQuery } from "convex/react";
 
@@ -139,7 +206,38 @@ export function AppShell({
   /** Hide the app footer entirely (used by immersive pages). */
   hideFooter?: boolean;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("clubinex-sidebar-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  // باز/بسته بودن گروه‌های سایدبار — در localStorage ذخیره می‌شود.
+  const [sectionsOpen, setSectionsOpen] = useState<Record<string, boolean>>(
+    () => {
+      const base: Record<string, boolean> = {
+        crm: true,
+        sales: true,
+        support: true,
+        reports: true,
+        admin: true,
+      };
+      try {
+        const raw = localStorage.getItem("clubinex-sidebar-sections");
+        if (raw) {
+          return {
+            ...base,
+            ...(JSON.parse(raw) as Record<string, boolean>),
+          };
+        }
+      } catch {
+        /* ignore */
+      }
+      return base;
+    },
+  );
+  const sidebarNavRef = useRef<HTMLElement | null>(null);
   const { user, signOut, isLoading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -153,6 +251,86 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [navQuery, setNavQuery] = useState("");
+
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem(
+          "clubinex-sidebar-collapsed",
+          next ? "1" : "0",
+        );
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const toggleSection = (id: string) => {
+    setSectionsOpen((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem(
+          "clubinex-sidebar-sections",
+          JSON.stringify(next),
+        );
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  // بخشِ حاوی مسیر فعلی همیشه باز می‌شود.
+  useEffect(() => {
+    const active = SIDEBAR_SECTIONS.find((s) =>
+      s.items.some((i) => pathname === i.to || pathname.startsWith(i.to + "/")),
+    );
+    if (active && !sectionsOpen[active.id]) {
+      setSectionsOpen((prev) => {
+        const next = { ...prev, [active.id]: true };
+        try {
+          localStorage.setItem(
+            "clubinex-sidebar-sections",
+            JSON.stringify(next),
+          );
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  // موقعیت اسکرول سایدبار بین صفحات حفظ می‌شود (چون AppShell در هر مسیر
+  // دوباره سوار می‌شود و بدون این مکانیزم به بالای لیست برمی‌گردد).
+  useEffect(() => {
+    const restore = () => {
+      try {
+        savedSidebarScrollTop = Number(
+          sessionStorage.getItem("clubinex-sidebar-scroll") || "0",
+        );
+      } catch {
+        savedSidebarScrollTop = 0;
+      }
+      if (sidebarNavRef.current) {
+        sidebarNavRef.current.scrollTop = savedSidebarScrollTop;
+      }
+    };
+    restore();
+    return () => {
+      try {
+        sessionStorage.setItem(
+          "clubinex-sidebar-scroll",
+          String(savedSidebarScrollTop),
+        );
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [pathname]);
 
   // Sidebar search: hide sections/items that don't match the query.
   const navQ = navQuery.trim().toLowerCase();
@@ -327,7 +505,7 @@ export function AppShell({
         {/* sidebar (desktop) */}
         {!hideSidebar && (
         <aside className={cn("hidden shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-e lg:border-white/60 lg:bg-white/40 lg:py-5 lg:backdrop-blur-xl dark:lg:border-white/10 dark:lg:bg-slate-950/40 transition-all duration-300 relative", collapsed ? "lg:w-20 lg:px-2" : "lg:w-64 lg:px-4")}>
-    <button onClick={() => setCollapsed(!collapsed)} className="absolute left-2 top-6 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md z-50 hover:scale-110 transition-transform">
+    <button onClick={toggleCollapsed} className="absolute left-2 top-6 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md z-50 hover:scale-110 transition-transform">
       {collapsed ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
     </button>
           <NavLink to="/dashboard" className="flex items-center gap-2.5 px-2">
@@ -365,7 +543,13 @@ export function AppShell({
             </div>
           )}
 
-          <nav className="mt-5 flex-1 space-y-1 overflow-y-auto pe-1 scrollbar-hide">
+          <nav
+            ref={sidebarNavRef}
+            onScroll={(e) => {
+              savedSidebarScrollTop = e.currentTarget.scrollTop;
+            }}
+            className="mt-5 flex-1 space-y-1 overflow-y-auto pe-1 scrollbar-hide"
+          >
             {searching ? (
               <>
                 {searchResults.map(({ to, label, icon, badge }) => (
@@ -396,72 +580,64 @@ export function AppShell({
                     count={badgeCountFor(badge)} collapsed={collapsed}
                   />
                 ))}
-                {isAdmin && (
-                  <>
-                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                      CRM
-                    </div>}
-                    {CRM_NAV_ITEMS.map(({ to, label, icon }) => (
-                      <NavLinkItem
-                        key={to}
-                        to={to}
-                        label={label}
-                        icon={icon}
-                        badge={null}
-                        count={undefined} collapsed={collapsed}
-                      />
-                    ))}
-                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                      فروش
-                    </div>}
-                    {SALES_NAV_ITEMS.map(({ to, label, icon }) => (
-                      <NavLinkItem
-                        key={to}
-                        to={to}
-                        label={label}
-                        icon={icon}
-                        badge={null}
-                        count={undefined} collapsed={collapsed}
-                      />
-                    ))}
-                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                      پشتیبانی
-                    </div>}
-                    {SUPPORT_NAV_ITEMS.map(({ to, label, icon, badge }) => (
-                      <NavLinkItem
-                        key={to}
-                        to={to}
-                        label={label}
-                        icon={icon}
-                        badge={badge}
-                        count={badgeCountFor(badge)} collapsed={collapsed}
-                      />
-                    ))}
-                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                      گزارش‌ها
-                    </div>}
-                    <NavLinkItem
-                      to="/crm/reports"
-                      label="گزارش‌های فروش"
-                      icon={BarChart3}
-                      badge={null}
-                      count={undefined} collapsed={collapsed}
-                    />
-                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                      مدیریت باشگاه
-                    </div>}
-                    {ADMIN_NAV_ITEMS.map(({ to, label, icon }) => (
-                      <NavLinkItem
-                        key={to}
-                        to={to}
-                        label={label}
-                        icon={icon}
-                        badge={null}
-                        count={undefined} collapsed={collapsed}
-                      />
-                    ))}
-                  </>
-                )}
+                {isAdmin &&
+                  SIDEBAR_SECTIONS.map((section) =>
+                    collapsed ? (
+                      <div key={section.id} className="space-y-1">
+                        {section.items.map(({ to, label, icon, badge }) => (
+                          <NavLinkItem
+                            key={to}
+                            to={to}
+                            label={label}
+                            icon={icon}
+                            badge={badge}
+                            count={badgeCountFor(badge)} collapsed
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div key={section.id}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSection(section.id)}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wide transition-colors",
+                            sectionsOpen[section.id]
+                              ? "text-foreground"
+                              : "text-muted-foreground/70 hover:text-foreground",
+                          )}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <section.icon className="size-3.5" />
+                            {section.title}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3.5 transition-transform duration-200",
+                              sectionsOpen[section.id] && "rotate-180",
+                            )}
+                          />
+                        </button>
+                        {sectionsOpen[section.id] && (
+                          <div className="space-y-1">
+                            {section.items.map(
+                              ({ to, label, icon, badge }) => (
+                                <NavLinkItem
+                                  key={to}
+                                  to={to}
+                                  label={label}
+                                  icon={icon}
+                                  badge={badge}
+                                  count={badgeCountFor(badge)}
+                                  collapsed={collapsed}
+                                />
+                              ),
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ),
+                  )}
               </>
             )}
           </nav>

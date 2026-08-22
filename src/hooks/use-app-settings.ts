@@ -55,50 +55,58 @@ export const MODAL_COLORS: Record<string, { label: string; color: string }> = {
 export const DEFAULT_MODAL_COLOR = "auto";
 export const DEFAULT_MODAL_OPACITY = 100; // ٪ شفافیت (۱۰۰ = کاملاً مات)
 
-/** رنگ نوار ابزار بالای پنل (تولبار). */
+/** رنگ نوار ابزار بالای پنل (تولبار). `swatch` برای پیش‌نمایش دایره در تنظیمات. */
 export const TOOLBAR_STYLES: Record<
   string,
-  { label: string; light: string; dark: string }
+  { label: string; light: string; dark: string; swatch: string }
 > = {
   auto: {
     label: "هماهنگ با تم",
     light: "from-sky-50/50 via-indigo-50/50 to-purple-50/50",
     dark: "dark:from-sky-950/20 dark:via-indigo-950/20 dark:to-purple-950/20",
+    swatch: "linear-gradient(135deg,#7dd3fc,#a5b4fc,#c4b5fd)",
   },
   sky: {
     label: "آسمانی",
     light: "from-sky-50/80 via-sky-100/60 to-sky-50/40",
     dark: "dark:from-sky-950/40 dark:via-sky-900/30 dark:to-sky-950/20",
+    swatch: "linear-gradient(135deg,#38bdf8,#bae6fd)",
   },
   indigo: {
     label: "نیلی",
     light: "from-indigo-50/80 via-indigo-100/60 to-indigo-50/40",
     dark: "dark:from-indigo-950/40 dark:via-indigo-900/30 dark:to-indigo-950/20",
+    swatch: "linear-gradient(135deg,#6366f1,#c7d2fe)",
   },
   emerald: {
     label: "زمردی",
     light: "from-emerald-50/80 via-emerald-100/60 to-emerald-50/40",
     dark: "dark:from-emerald-950/40 dark:via-emerald-900/30 dark:to-emerald-950/20",
+    swatch: "linear-gradient(135deg,#34d399,#a7f3d0)",
   },
   amber: {
     label: "کهربایی",
     light: "from-amber-50/80 via-amber-100/60 to-amber-50/40",
     dark: "dark:from-amber-950/40 dark:via-amber-900/30 dark:to-amber-950/20",
+    swatch: "linear-gradient(135deg,#fbbf24,#fde68a)",
   },
   rose: {
     label: "سرخ",
     light: "from-rose-50/80 via-rose-100/60 to-rose-50/40",
     dark: "dark:from-rose-950/40 dark:via-rose-900/30 dark:to-rose-950/20",
+    swatch: "linear-gradient(135deg,#fb7185,#fecdd3)",
   },
   slate: {
     label: "خنثی",
     light: "from-slate-100/70 via-slate-200/50 to-slate-100/40",
     dark: "dark:from-slate-900/50 dark:via-slate-800/40 dark:to-slate-900/30",
+    swatch: "linear-gradient(135deg,#94a3b8,#e2e8f0)",
   },
   transparent: {
     label: "بدون رنگ",
     light: "from-transparent via-transparent to-transparent",
     dark: "dark:from-transparent dark:via-transparent dark:to-transparent",
+    swatch: "repeating-linear-gradient(45deg,#cbd5e1 0 2px,transparent 2px 4px)",
   },
 };
 

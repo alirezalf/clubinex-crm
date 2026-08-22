@@ -12,6 +12,9 @@ const ALLOWED_KEYS = [
   "brandName",
   "accent",
   "font",
+  "toolbarColor", // toolbar gradient (auto/sky/indigo/emerald/amber/rose/slate/transparent)
+  "modalColor", // dialog surface color (auto/white/cream/slate/navy/black)
+  "modalOpacity", // dialog surface opacity 50-100 (percent)
   "announcement",
   "licenseOwner",
   "licenseExpiry", // ISO "YYYY-MM-DD"
@@ -29,6 +32,9 @@ const DEFAULTS: Record<SettingKey, string> = {
   brandName: "Clubinex",
   accent: "indigo",
   font: "default",
+  toolbarColor: "auto",
+  modalColor: "auto",
+  modalOpacity: "100",
   announcement: "",
   licenseOwner: "",
   licenseExpiry: "",

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useMutation } from "convex/react";
 import { Check, Loader2, Palette, RotateCcw } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Select,
@@ -47,6 +47,18 @@ export function AppearanceCard({
   const [saving, setSaving] = useState(false);
 
   const activeTheme = resolvedTheme ?? "light";
+
+  // Sync local state whenever the stored settings arrive/change (e.g. after
+  // a page reload) so the pickers always reflect what is actually saved.
+  useEffect(() => {
+    setAccent(settings?.accent ?? "indigo");
+    setFont(settings?.font ?? "default");
+    setToolbarColor(settings?.toolbarColor ?? DEFAULT_TOOLBAR_COLOR);
+    setModalColor(settings?.modalColor ?? DEFAULT_MODAL_COLOR);
+    setModalOpacity(
+      Number(settings?.modalOpacity) || DEFAULT_MODAL_OPACITY,
+    );
+  }, [settings]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -235,13 +247,13 @@ export function AppearanceCard({
                 )}
               >
                 <span
-                  className="size-3.5 rounded-full border border-white/40 bg-gradient-to-r shadow-sm"
-                  style={
-                    key === "transparent"
-                      ? { background: "repeating-linear-gradient(45deg, #cbd5e1 0 2px, transparent 2px 4px)" }
-                      : undefined
-                  }
-                />
+                  className="flex size-5 items-center justify-center rounded-full bg-white/80 p-0.5 ring-1 ring-black/10"
+                >
+                  <span
+                    className="size-3.5 rounded-full border border-black/10"
+                    style={{ background: t.swatch }}
+                  />
+                </span>
                 {t.label}
               </button>
             );
@@ -276,14 +288,18 @@ export function AppearanceCard({
                 )}
               >
                 <span
-                  className="size-4 rounded-md border border-black/10 shadow-inner"
-                  style={{
-                    backgroundColor:
-                      m.color === "var(--background)"
-                        ? "oklch(0.95 0.01 250)"
-                        : m.color,
-                  }}
-                />
+                  className="flex size-6 items-center justify-center rounded-full bg-white/80 p-0.5 ring-1 ring-black/10"
+                >
+                  <span
+                    className="size-4 rounded-full border border-black/10 shadow-inner"
+                    style={{
+                      backgroundColor:
+                        m.color === "var(--background)"
+                          ? "oklch(0.95 0.01 250)"
+                          : m.color,
+                    }}
+                  />
+                </span>
                 {m.label}
               </button>
             );
