@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "sh -c \"npm-run-all --parallel dev:convex dev:vite\"",
+    "dev": "vite",
     "dev:convex": "convex dev",
     "dev:vite": "vite",
     "build": "tsc -b && vite build",

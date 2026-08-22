@@ -133,11 +133,7 @@ export function SeedOnBoot() {
   return null;
 }
 
-const convexUrl =
-  typeof window !== "undefined"
-    ? window.location.origin
-    : "http://127.0.0.1:3000";
-const convex = new ConvexReactClient(convexUrl);
+const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
 export function RouteSyncer() {
   const location = useLocation();

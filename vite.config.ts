@@ -72,20 +72,10 @@ export default defineConfig({
   optimizeDeps: {
     include: ["react", "react-dom", "react-router", "@convex-dev/auth/react"],
   },
-  // Performance hints
-  server: { port: 3000, host: '0.0.0.0',
-    // Keep HMR on, but disable full-screen error overlay
-    hmr: {
-      overlay: false,
-    },
-    // Proxy Convex API and WebSocket through the Vite dev server
-    // so the browser uses a single same-origin (the preview URL).
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:3210",
-        changeOrigin: true,
-        ws: true,
-      },
-    },
+  // Freebuff serves the preview on port 5173 and requires HMR to stay disabled.
+  server: {
+    port: 5173,
+    host: "0.0.0.0",
+    hmr: false,
   },
 });
