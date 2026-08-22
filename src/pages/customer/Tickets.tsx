@@ -277,7 +277,7 @@ function Thread({
 
   if (!data) {
     return (
-      <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B1120] p-6 space-y-4">
+      <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-card shadow-sm dark:border-white/10 dark:bg-card p-6 space-y-4">
         <Skeleton className="h-20 w-full rounded-2xl bg-white/50 dark:bg-white/5" />
         <Skeleton className="h-16 w-2/3 rounded-2xl rounded-bl-sm bg-white/50 dark:bg-white/5" />
         <Skeleton className="h-12 w-1/2 rounded-2xl rounded-br-sm bg-primary/20 ms-auto" />
@@ -288,7 +288,7 @@ function Thread({
   const { ticket, replies } = data;
 
   return (
-    <div className="flex h-[550px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B1120]">
+    <div className="flex h-[550px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-card shadow-sm dark:border-white/10 dark:bg-card">
       {/* Header */}
       <div className="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/60 bg-white/70 px-4 py-3 sm:px-5 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex min-w-0 flex-1 flex-col gap-1">

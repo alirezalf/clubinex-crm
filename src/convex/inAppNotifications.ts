@@ -386,6 +386,16 @@ export const create = mutation({
     link: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // Only admins may notify arbitrary users; a member may only create a
+    // notification for themselves (their own user id).
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Unauthorized");
+    const me = await ctx.db.get(userId);
+    const isAdmin = me?.role === "admin";
+    if (!isAdmin && userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
     await ctx.db.insert("inAppNotifications", {
       ...args,
       isRead: false,
@@ -451,7 +461,7 @@ export const seedDummyNotifications = mutation({
         title: "وضعیت سفارش شما",
         body: `سفارش شماره ${orders[0]._id.substring(0,6)} با موفقیت ثبت شد و در حال پردازش است.`,
         type: "marketing",
-        link: `/orders`,
+        link: `/dashboard`,
         isRead: false,
         createdAt: Date.now() - 1800000, // 30 mins ago
       });

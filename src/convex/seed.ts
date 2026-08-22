@@ -4,32 +4,45 @@
  */
 // Super admin seeding.
 //
-// Creates (once) a fixed super admin account so the club owner can sign in
-// right away with known credentials. The password is hashed with the same
-// Scrypt (Lucia) implementation the Password provider uses, so the standard
-// password sign-in flow accepts it without any custom crypto.
+// Creates (once) a super admin account when a password is configured in the
+// environment. The password is hashed with the same Scrypt (Lucia)
+// implementation the Password provider uses, so the standard password
+// sign-in flow accepts it without any custom crypto.
 //
-// Override the defaults through the project's Keys/API keys tab:
+// Configure through the project's Keys/API keys tab:
 //   SUPER_ADMIN_EMAIL     (default admin@clubinex.app)
-//   SUPER_ADMIN_PASSWORD  (default Clubinex@1403)
+//   SUPER_ADMIN_PASSWORD  (NO default — required)
 //   SUPER_ADMIN_NAME      (default مدیر ارشد باشگاه)
+//
+// Security: the account is only created/updated when SUPER_ADMIN_PASSWORD
+// is explicitly set in the deployment environment. There is deliberately NO
+// fallback password: a hard-coded default would be publicly known (this
+// repository is public) and would hand anyone the admin account on a fresh
+// deployment. Without the env var, the first member to sign in is promoted
+// automatically via `admin.becomeAdmin` instead.
 
 import { Scrypt } from "lucia";
 import { mutation } from "./_generated/server";
 
 const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL ?? "admin@clubinex.app";
-const SUPER_ADMIN_PASSWORD =
-  process.env.SUPER_ADMIN_PASSWORD ?? "Clubinex@1403";
+const SUPER_ADMIN_PASSWORD = process.env.SUPER_ADMIN_PASSWORD;
 const SUPER_ADMIN_NAME = process.env.SUPER_ADMIN_NAME ?? "مدیر ارشد باشگاه";
 
 /**
  * Ensure a super admin account exists. Idempotent — safe to call on every
- * app boot. Creates the user + password credential only if missing, and
- * promotes the user to admin if they already exist with a lower role.
+ * app boot. Creates the user + password credential only when a password is
+ * explicitly configured, and promotes the user to admin if they already
+ * exist with a lower role.
  */
 export const ensureSuperAdmin = mutation({
   args: {},
   handler: async (ctx) => {
+    // No configured password → do not create/repair the default account.
+    if (!SUPER_ADMIN_PASSWORD) {
+      return { skipped: true, reason: "SUPER_ADMIN_PASSWORD not set" };
+    }
+    const password = SUPER_ADMIN_PASSWORD;
+
     const email = SUPER_ADMIN_EMAIL.trim().toLowerCase();
 
     const existingUser = await ctx.db
@@ -50,7 +63,7 @@ export const ensureSuperAdmin = mutation({
         .unique();
 
       if (!existingAccount) {
-        const secret = await new Scrypt().hash(SUPER_ADMIN_PASSWORD);
+        const secret = await new Scrypt().hash(password);
         await ctx.db.insert("authAccounts", {
           userId: existingUser._id,
           provider: "password",
@@ -69,14 +82,14 @@ export const ensureSuperAdmin = mutation({
       try {
         valid = await new Scrypt().verify(
           existingAccount.secret ?? "",
-          SUPER_ADMIN_PASSWORD,
+          password,
         );
       } catch {
         valid = false;
       }
       if (!valid) {
         await ctx.db.patch(existingAccount._id, {
-          secret: await new Scrypt().hash(SUPER_ADMIN_PASSWORD),
+          secret: await new Scrypt().hash(password),
         });
         return { email, passwordConfigured: true, repaired: true };
       }
@@ -91,7 +104,7 @@ export const ensureSuperAdmin = mutation({
       role: "admin",
       isAnonymous: false,
     });
-    const secret = await new Scrypt().hash(SUPER_ADMIN_PASSWORD);
+    const secret = await new Scrypt().hash(password);
     await ctx.db.insert("authAccounts", {
       userId,
       provider: "password",

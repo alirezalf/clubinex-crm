@@ -734,7 +734,7 @@ export default function Landing() {
                 </li>
                 <li>
                   <Link
-                    to="/profile"
+                    to="/dashboard"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     پروفایل

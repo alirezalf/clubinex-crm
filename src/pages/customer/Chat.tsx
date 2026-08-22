@@ -308,7 +308,7 @@ function Thread({
   };
 
   return (
-    <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B1120]">
+    <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-card shadow-sm dark:border-white/10 dark:bg-card">
       {/* Header */}
       <div className="z-10 flex items-center justify-between border-b border-white/60 bg-white/70 px-5 py-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex items-center gap-3.5">

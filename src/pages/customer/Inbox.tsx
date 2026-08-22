@@ -261,7 +261,7 @@ function AdminThread({
   };
 
   return (
-    <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B1120]">
+    <div className="flex h-[500px] w-full flex-col overflow-hidden rounded-2xl border border-white/60 bg-card shadow-sm dark:border-white/10 dark:bg-card">
       <div className="z-10 flex items-center justify-between border-b border-white/60 bg-white/70 px-5 py-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex items-center gap-3.5">
           <div className="relative flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-sm font-bold text-primary shadow-inner dark:from-primary/30 dark:to-primary/10">
@@ -448,7 +448,7 @@ function MemberThread({
   };
 
   return (
-    <div className="flex h-[600px] w-full flex-col overflow-hidden rounded-3xl border border-white/60 bg-[#F8FAFC] shadow-lg dark:border-white/10 dark:bg-[#0B1120]">
+    <div className="flex h-[600px] w-full flex-col overflow-hidden rounded-3xl border border-white/60 bg-card shadow-lg dark:border-white/10 dark:bg-card">
       {/* Header */}
       <div className="z-10 flex items-center justify-between border-b border-white/60 bg-white/70 px-6 py-4 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex items-center gap-4">
