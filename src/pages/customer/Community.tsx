@@ -5,6 +5,7 @@
 import { api } from "@/convex/_generated/api";
 import { AppShell } from "@/layouts/AppShell";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -140,6 +141,48 @@ export default function Community() {
             >
               نوشتن پست
             </Button>
+          </div>
+        ) : viewMode === "table" ? (
+          <div className="glass overflow-hidden rounded-3xl">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-white/60 dark:border-white/10">
+                    <th className="px-4 py-2.5 text-center text-[11px] font-bold uppercase text-muted-foreground">نویسنده</th>
+                    <th className="px-4 py-2.5 text-center text-[11px] font-bold uppercase text-muted-foreground">عنوان</th>
+                    <th className="px-4 py-2.5 text-center text-[11px] font-bold uppercase text-muted-foreground">تاریخ</th>
+                    <th className="px-4 py-2.5 text-center text-[11px] font-bold uppercase text-muted-foreground">نظرات</th>
+                    <th className="px-4 py-2.5 text-center text-[11px] font-bold uppercase text-muted-foreground">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {feed.map((post) => (
+                    <tr key={post._id} className="border-b border-white/40 text-center transition-colors last:border-0 hover:bg-white/50 dark:border-white/5">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-center gap-2">
+                          <Avatar className="size-6">
+                            <AvatarFallback className="bg-primary/15 text-primary text-[10px]">{initials(post.authorName)}</AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium">{post.authorName}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-bold">{post.title}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{relativeDay(post.createdAt)}</td>
+                      <td className="px-4 py-3"><Badge variant="secondary" className="text-xs">{post.comments.length}</Badge></td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-center gap-1">
+                          {post.authorId !== user?._id && (
+                            <Button variant="ghost" size="icon-sm" className="rounded-full" onClick={() => handleMessageAuthor(post.authorId)}>
+                              <MessageCircle className="size-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : (
           feed.map((post) => {
