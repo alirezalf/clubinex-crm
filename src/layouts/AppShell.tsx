@@ -1161,7 +1161,7 @@ export function AppShell({
                 <div>
                   <div className="text-sm font-bold">{brandName}</div>
                   <div className="text-[11px] text-muted-foreground">
-                    باشگاه مشتریان شما — CRM یکپارچه با تقویم شمسی
+                    باشگاه مشتریان شما — CRM و باشگاه مشتریان با تقویم شمسی
                   </div>
                 </div>
               </div>
