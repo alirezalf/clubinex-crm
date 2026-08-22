@@ -72,7 +72,7 @@ export function ActivityDialog({
               placeholder="مثلاً: پیگیری پیشنهاد"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>وضعیت</Label>
               <Select
@@ -108,7 +108,7 @@ export function ActivityDialog({
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>تاریخ سررسید (شمسی)</Label>
               <div className="glass-soft rounded-xl p-2">

@@ -181,7 +181,7 @@ export function CatalogTab() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>نام</Label>
                 <Input
@@ -217,7 +217,7 @@ export function CatalogTab() {
                 className="min-h-24"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>قیمت (تومان)</Label>
                 <Input
@@ -246,7 +246,7 @@ export function CatalogTab() {
                 placeholder="خالی = بدون ردیابی موجودی"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>ایموجی</Label>
                 <Input

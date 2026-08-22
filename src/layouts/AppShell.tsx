@@ -48,6 +48,8 @@ import {
 import {
   NAV_ITEMS,
   CRM_NAV_ITEMS,
+  PRODUCTIVITY_NAV_ITEMS,
+  AI_NAV_ITEMS,
   SALES_NAV_ITEMS,
   SUPPORT_NAV_ITEMS,
   ADMIN_NAV_ITEMS,
@@ -489,6 +491,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                               CRM
                             </div>
                             {CRM_NAV_ITEMS.map(({ to, label, icon }) => (
+                              <NavLinkItem
+                                key={to}
+                                to={to}
+                                label={label}
+                                icon={icon}
+                                badge={null}
+                                count={undefined} collapsed={collapsed}
+                                onClick={() => setMobileOpen(false)}
+                              />
+                            ))}
+                          </div>
+                          <div className="space-y-1 border-t border-white/60 pt-3 dark:border-white/10">
+                            <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                              بهره‌وری و هوش مصنوعی
+                            </div>
+                            {PRODUCTIVITY_NAV_ITEMS.map(({ to, label, icon }) => (
+                              <NavLinkItem
+                                key={to}
+                                to={to}
+                                label={label}
+                                icon={icon}
+                                badge={null}
+                                count={undefined} collapsed={collapsed}
+                                onClick={() => setMobileOpen(false)}
+                              />
+                            ))}
+                            {AI_NAV_ITEMS.map(({ to, label, icon }) => (
                               <NavLinkItem
                                 key={to}
                                 to={to}

@@ -19,8 +19,9 @@ import { formatJalaliLong } from "@/lib/jalali";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery } from "convex/react";
-import { Pencil, Plus, ShieldAlert, Trash2, TrendingUp } from "lucide-react";
+import { FolderKanban, Pencil, Plus, ShieldAlert, Trash2, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { PipelineDialog } from "./pipeline/PipelineDialog";
@@ -64,6 +65,8 @@ function PipelineConsole() {
   const updatePotential = useMutation(api.crm.updatePotential);
   const setStage = useMutation(api.crm.setStage);
   const removePotential = useMutation(api.crm.removePotential);
+  const convertToProject = useMutation(api.productivity.convertPotentialToProject);
+  const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -248,7 +251,32 @@ function PipelineConsole() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-bold leading-5">{d.name}</p>
-                        <div className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="flex shrink-0 gap-0.5 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="size-7 rounded-full"
+                            onClick={async () => {
+                              try {
+                                const pid = await convertToProject({
+                                  potentialId: d._id as never,
+                                });
+                                toast.success(
+                                  "فرصت به پروژه تبدیل شد — در حال انتقال…",
+                                );
+                                navigate(`/crm/projects/${pid}`);
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "خطا در تبدیل به پروژه",
+                                );
+                              }
+                            }}
+                            title="تبدیل به پروژه"
+                          >
+                            <FolderKanban className="size-3.5" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon-sm"

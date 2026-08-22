@@ -444,7 +444,7 @@ function UsersConsole({
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>
                     نام و نام خانوادگی <span className="text-red-500">*</span>
@@ -473,7 +473,7 @@ function UsersConsole({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>شماره موبایل</Label>
                   <Input

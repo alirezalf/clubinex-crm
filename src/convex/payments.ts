@@ -155,8 +155,14 @@ export const onOrderPaid = internalMutation({
     const invoices = await ctx.db.query("invoices").collect();
     const alreadyInvoiced = invoices.some((i) => i.orderId === order._id);
     if (!alreadyInvoiced) {
+      // Next free number (max existing suffix + 1) — deletion-safe.
+      let maxNum = 0;
+      for (const i of invoices) {
+        const m = /^F-(\d+)$/.exec(i.invoiceNumber ?? "");
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      }
       await ctx.db.insert("invoices", {
-        invoiceNumber: `F-${String(invoices.length + 1).padStart(4, "0")}`,
+        invoiceNumber: `F-${String(maxNum + 1).padStart(4, "0")}`,
         orderId: order._id,
         userId: order.userId,
         customerName:

@@ -49,11 +49,17 @@ export const createQuote = mutation({
   },
   handler: async (ctx, args) => {
     const me = await assertAdmin(ctx);
-    const count = (await ctx.db.query("quotes").collect()).length;
+    // Next free number (max existing suffix + 1) so deletions never
+    // cause duplicate quote numbers.
+    let maxNum = 0;
+    for (const q of await ctx.db.query("quotes").collect()) {
+      const m = /^PF-(\d+)$/.exec(q.quoteNumber ?? "");
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
     const now = Date.now();
     const id = await ctx.db.insert("quotes", {
       ...args,
-      quoteNumber: `PF-${pad(count + 1)}`,
+      quoteNumber: `PF-${pad(maxNum + 1)}`,
       name: args.name.trim(),
       ownerId: me._id,
       createdAt: now,
@@ -130,11 +136,15 @@ export const generateInvoiceFromOrder = mutation({
     const order = await ctx.db.get(orderId);
     if (!order) throw new Error("Order not found");
 
-    const count = (await ctx.db.query("invoices").collect()).length;
+    let maxNum = 0;
+    for (const i of await ctx.db.query("invoices").collect()) {
+      const m = /^F-(\d+)$/.exec(i.invoiceNumber ?? "");
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
     const now = Date.now();
     const customer = order.userId ? await ctx.db.get(order.userId) : null;
     const id = await ctx.db.insert("invoices", {
-      invoiceNumber: `F-${pad(count + 1)}`,
+      invoiceNumber: `F-${pad(maxNum + 1)}`,
       orderId: order._id,
       userId: order.userId,
       customerName:

@@ -370,7 +370,7 @@ export function LeadsConsole() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>نام *</Label>
                 <Input
@@ -390,7 +390,7 @@ export function LeadsConsole() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>شرکت</Label>
                 <Input
@@ -408,7 +408,7 @@ export function LeadsConsole() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>تلفن</Label>
                 <Input
@@ -427,7 +427,7 @@ export function LeadsConsole() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>منبع</Label>
                 <Select
@@ -561,7 +561,7 @@ export function LeadsConsole() {
                 />
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>مبلغ پیش‌بینی (تومان)</Label>
                 <Input

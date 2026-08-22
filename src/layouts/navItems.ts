@@ -35,6 +35,8 @@ import {
   Bot,
   FileSignature,
   BellRing,
+  Landmark,
+  PhoneCall,
 } from "lucide-react";
 
 export const NAV_ITEMS = [
@@ -78,6 +80,7 @@ export const AI_NAV_ITEMS = [
 export const SALES_NAV_ITEMS = [
   { to: "/crm/quotes", label: "پیش‌فاکتورها", icon: FileText },
   { to: "/crm/invoices", label: "فاکتورها", icon: FileSpreadsheet },
+  { to: "/crm/finance/accounting-sync", label: "همگام‌سازی حسابداری", icon: Landmark },
   { to: "/crm/finance/subscriptions", label: "اشتراک‌ها", icon: Repeat },
   { to: "/crm/finance/expenses", label: "هزینه‌ها", icon: Receipt },
   { to: "/crm/finance/inventory", label: "انبار", icon: PackageSearch },
@@ -108,6 +111,12 @@ export const SUPPORT_NAV_ITEMS = [
     to: "/crm/support/sla",
     label: "مدیریت SLA",
     icon: ClockAlert,
+    badge: null,
+  },
+  {
+    to: "/crm/support/call-center",
+    label: "مرکز تماس",
+    icon: PhoneCall,
     badge: null,
   },
 ] as const;

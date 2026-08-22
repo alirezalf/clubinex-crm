@@ -268,7 +268,7 @@ function AdminThread({
             {userName.slice(0, 2)}
           </div>
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">
+            <p className="font-bold text-foreground">
               {userName}
             </p>
             <p className="text-[11px] font-medium text-muted-foreground">
@@ -457,7 +457,7 @@ function MemberThread({
             <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
           </div>
           <div>
-            <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-lg font-bold text-foreground">
               مدیریت باشگاه
             </p>
             <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">

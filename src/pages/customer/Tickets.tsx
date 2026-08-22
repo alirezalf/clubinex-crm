@@ -293,7 +293,7 @@ function Thread({
       <div className="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/60 bg-white/70 px-4 py-3 sm:px-5 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-bold text-slate-900 dark:text-slate-100 max-w-full truncate">
+            <p className="font-bold text-foreground max-w-full truncate">
               {ticket.subject}
             </p>
             <Badge

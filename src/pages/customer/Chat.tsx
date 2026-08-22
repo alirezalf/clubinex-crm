@@ -317,7 +317,7 @@ function Thread({
             <span className="absolute -bottom-1 -right-1 flex size-3 items-center justify-center rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
           </div>
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">
+            <p className="font-bold text-foreground">
               {name}
             </p>
             <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">

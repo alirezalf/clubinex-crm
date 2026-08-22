@@ -67,6 +67,52 @@ export const createProject = mutation({
   },
 });
 
+/**
+ * Convert a sales opportunity (pipeline) into a project (Kanban). Links the
+ * project to the potential and its account; idempotent — converting the same
+ * opportunity twice returns the existing project.
+ */
+export const convertPotentialToProject = mutation({
+  args: { potentialId: v.id("potentials") },
+  handler: async (ctx, { potentialId }) => {
+    const me = await getMe(ctx);
+    if (!me) throw new Error("Unauthorized");
+
+    const potential = await ctx.db.get(potentialId);
+    if (!potential) throw new Error("Opportunity not found");
+
+    // Idempotent: reuse an existing project for this opportunity.
+    const existing = (await ctx.db.query("projects").collect()).find(
+      (p) => p.potentialId === potentialId,
+    );
+    if (existing) return existing._id;
+
+    const now = Date.now();
+    const id = await ctx.db.insert("projects", {
+      name: potential.name,
+      description:
+        potential.notes ||
+        `تبدیل‌شده از فرصت فروش «${potential.name}» (${potential.amount} تومان)`,
+      status: "planning",
+      potentialId: potential._id,
+      accountId: potential.accountId,
+      startDate: now,
+      ownerId: me._id,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await logAudit(ctx, {
+      action: "project.from_potential",
+      entity: "projects",
+      entityId: id,
+      details: potential.name,
+    });
+
+    return id;
+  },
+});
+
 // ---- PROJECT TASKS ----
 
 export const listTasks = query({
