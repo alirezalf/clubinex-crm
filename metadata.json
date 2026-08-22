@@ -1,0 +1,6 @@
+{
+  "name": "CRM & Support Portal",
+  "description": "A comprehensive CRM and Customer Support Portal with ticketing, pipelines, and a customer community.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

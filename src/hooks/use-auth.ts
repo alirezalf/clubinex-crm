@@ -1,3 +1,7 @@
+/**
+ * ماژول use-auth.ts برای مدیریت بخش مرتبط
+ * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
+ */
 import { api } from "@/convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";

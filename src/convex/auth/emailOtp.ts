@@ -1,3 +1,7 @@
+/**
+ * ماژول emailOtp.ts برای مدیریت بخش مرتبط
+ * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
+ */
 import { Email } from "@convex-dev/auth/providers/Email";
 import axios from "axios";
 import { RandomReader, generateRandomString } from "@oslojs/crypto/random";

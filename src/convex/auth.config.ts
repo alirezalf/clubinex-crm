@@ -1,3 +1,7 @@
+/**
+ * ماژول auth.config.ts برای مدیریت بخش مرتبط
+ * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
+ */
 import type { AuthConfig } from "convex/server";
 
 // Freebuff-signed federated tokens (see freebuff web's
@@ -5,8 +9,10 @@ import type { AuthConfig } from "convex/server";
 // identity into this project without going through local sign-in. customJwt
 // is correct for this provider: freebuff's tokens and JWKS both carry a
 // `kid` header, which the customJwt validation path requires.
-const freebuffIssuer =
-  process.env.VLY_CONVEX_AUTH_ISSUER ?? "https://auth.freebuff.app";
+// Freebuff's federated-auth issuer. This is non-secret, stable configuration
+// (previously read from VLY_CONVEX_AUTH_ISSUER with this same fallback), so it
+// is hardcoded to keep `convex dev --once` codegen self-contained.
+const freebuffIssuer = "https://auth.freebuff.app";
 
 export default {
   providers: [

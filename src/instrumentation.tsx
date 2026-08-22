@@ -1,3 +1,7 @@
+/**
+ * ماژول instrumentation.tsx برای مدیریت بخش مرتبط
+ * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
+ */
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,

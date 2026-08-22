@@ -1,3 +1,7 @@
+/**
+ * ماژول LogoDropdown.tsx برای مدیریت بخش مرتبط
+ * این فایل بخشی از ماژول‌بندی ساختاریافته پروژه است.
+ */
 // simple logo dropdown component that can be used to go to the landing page or sign out for the user
 
 import { Button } from "@/components/ui/button";

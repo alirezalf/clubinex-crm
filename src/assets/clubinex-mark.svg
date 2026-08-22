@@ -1,0 +1,24 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5B5BD6"/>
+      <stop offset="0.55" stop-color="#6D5BD6"/>
+      <stop offset="1" stop-color="#4F9CF0"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="120" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="120" fill="url(#shine)"/>
+  <rect x="25" y="25" width="462" height="462" rx="119" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2"/>
+
+  <!-- C monogram -->
+  <path d="M312 180C292 158 266 146 236 146C176 146 132 190 132 250C132 310 176 354 236 354C266 354 292 342 312 320" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" fill="none"/>
+
+  <!-- spark accent -->
+  <path d="M368 136L378 166L408 176L378 186L368 216L358 186L328 176L358 166L368 136Z" fill="#FFD66B"/>
+  <circle cx="90" cy="400" r="12" fill="#FFFFFF" fill-opacity="0.85"/>
+  <circle cx="430" cy="392" r="8" fill="#FFFFFF" fill-opacity="0.6"/>
+</svg>
