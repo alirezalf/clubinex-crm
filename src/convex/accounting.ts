@@ -6,8 +6,10 @@
  * ledger that can be imported into local accounting software (سپیدار، هلو،
  * ...). The UI triggers this from the Accounting Sync page.
  */
-import { action, internalQuery } from "./_generated/server";
+import { v } from "convex/values";
+import { action, internalQuery, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { isAdminUser } from "./helpers";
 
 /** Raw ledger rows for the CSV export (actions have no direct db access). */
 export const getLedgerData = internalQuery({
@@ -31,13 +33,13 @@ export const exportLedgerCsv = action({
 
     const lines: string[] = [];
     lines.push(
-      ["نوع", "شماره", "مشتری/عنوان", "مبلغ (تومان)", "وضعیت", "تاریخ"].join(
+      ["نوع", "شماره", "مشتری/عنوان", "مبلغ (تومان)", "وضعیت", "همگام‌سازی", "تاریخ"].join(
         ",",
       ),
     );
     for (const i of data.invoices) {
       lines.push(
-        ["فاکتور", i.invoiceNumber, i.customerName, String(i.total), i.status, new Date(i.createdAt).toISOString()]
+        ["فاکتور", i.invoiceNumber, i.customerName, String(i.total), i.status, i.syncStatus ?? "-", new Date(i.createdAt).toISOString()]
           .map(esc)
           .join(","),
       );
@@ -58,5 +60,36 @@ export const exportLedgerCsv = action({
     }
 
     return `\uFEFF${lines.join("\n")}`;
+  },
+});
+
+/**
+ * Mark an invoice as synced / pending / failed in the ledger. This is the
+ * manual hand-off point to external accounting software (سپیدار، هلو، ...):
+ * once the bookkeeper confirms the document is registered there, the status
+ * keeps the local ledger honest and the CSV export reflects it.
+ */
+export const setSyncStatus = mutation({
+  args: {
+    invoiceId: v.id("invoices"),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("synced"),
+      v.literal("failed"),
+    ),
+  },
+  handler: async (ctx, args) => {
+    if (!(await isAdminUser(ctx))) throw new Error("Unauthorized");
+    const invoice = await ctx.db.get(args.invoiceId);
+    if (!invoice) throw new Error("Invoice not found");
+
+    const patch: { syncStatus: string; syncedAt?: number } = {
+      syncStatus: args.status,
+    };
+    if (args.status === "synced") {
+      patch.syncedAt = Date.now();
+    }
+    await ctx.db.patch(args.invoiceId, patch);
+    return true;
   },
 });

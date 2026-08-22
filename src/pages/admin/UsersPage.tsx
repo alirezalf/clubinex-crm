@@ -101,6 +101,7 @@ function UsersConsole({
     phone: "",
     nationalCode: "",
     address: "",
+    birthday: "",
     role: "user",
     territoryId: "none",
   });
@@ -126,6 +127,7 @@ function UsersConsole({
       phone: "",
       nationalCode: "",
       address: "",
+      birthday: "",
       role: "user",
       territoryId: "none",
     });
@@ -140,6 +142,7 @@ function UsersConsole({
       phone: u.phone || "",
       nationalCode: u.nationalCode || "",
       address: u.address || "",
+      birthday: u.birthday || "",
       role: u.role || "user",
       territoryId: u.territoryId || "none",
     });
@@ -167,6 +170,7 @@ function UsersConsole({
         phone: formData.phone || undefined,
         nationalCode: formData.nationalCode || undefined,
         address: formData.address || undefined,
+        birthday: formData.birthday.trim() || undefined,
         role: formData.role as any,
       };
 
@@ -492,6 +496,23 @@ function UsersConsole({
                     className="rounded-xl bg-background/50 h-10 text-left"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>تاریخ تولد (شمسی — قالب MM-DD)</Label>
+                <Input
+                  value={formData.birthday}
+                  onChange={(e) =>
+                    setFormData({ ...formData, birthday: e.target.value })
+                  }
+                  dir="ltr"
+                  placeholder="مثلاً ۰۵-۱۴"
+                  className="rounded-xl bg-background/50 h-10 text-left"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  در روز تولد، رویداد «تبریک تولد» (در صورت فعال‌بودن قانون
+                  نوتیفیکیشن) ارسال می‌شود.
+                </p>
               </div>
 
               <div className="space-y-2">

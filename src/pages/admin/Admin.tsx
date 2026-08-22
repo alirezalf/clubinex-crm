@@ -85,6 +85,8 @@ export interface ProductForm {
   featured: boolean;
   active: boolean;
   stock: string;
+  subscription: boolean;
+  subscriptionInterval: "monthly" | "yearly";
 }
 
 export const EMPTY_FORM: ProductForm = {
@@ -100,6 +102,8 @@ export const EMPTY_FORM: ProductForm = {
   featured: false,
   active: true,
   stock: "",
+  subscription: false,
+  subscriptionInterval: "monthly",
 };
 
 export default function Admin() {

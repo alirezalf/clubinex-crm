@@ -67,6 +67,7 @@ const schema = defineSchema(
       nationalCode: v.optional(v.string()), // کدملی
       address: v.optional(v.string()), // آدرس
       territoryId: v.optional(v.id("territories")), // پیوند به منطقه تحت پوشش برای نماینده‌ها
+      birthday: v.optional(v.string()), // تولد شمسی "MM-DD" — برای رویداد تبریک تولد
     }).index("email", ["email"]), // index for the email. do not remove or modify
 
     contacts: defineTable({
@@ -170,6 +171,10 @@ const schema = defineSchema(
       featured: v.boolean(),
       active: v.boolean(),
       stock: v.optional(v.number()), // on-hand units (انبارداری); undefined = not tracked
+      subscription: v.optional(v.boolean()), // خرید این محصول → ساخت خودکار اشتراک
+      subscriptionInterval: v.optional(
+        v.union(v.literal("monthly"), v.literal("yearly")),
+      ),
       createdAt: v.number(),
       updatedAt: v.number(),
     })
@@ -426,6 +431,8 @@ const schema = defineSchema(
       status: v.string(), // draft / issued / paid / cancelled
       dueAt: v.optional(v.number()),
       paidAt: v.optional(v.number()),
+      syncStatus: v.optional(v.string()), // accounting sync: pending / synced / failed
+      syncedAt: v.optional(v.number()),
       createdAt: v.number(),
     }),
 

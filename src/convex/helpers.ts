@@ -243,4 +243,8 @@ export const productFields = {
   featured: v.boolean(),
   active: v.boolean(),
   stock: v.optional(v.number()),
+  subscription: v.optional(v.boolean()),
+  subscriptionInterval: v.optional(
+    v.union(v.literal("monthly"), v.literal("yearly")),
+  ),
 };

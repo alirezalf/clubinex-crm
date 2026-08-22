@@ -53,6 +53,8 @@ export function CatalogTab() {
       featured: p.featured,
       active: p.active,
       stock: p.stock !== undefined ? String(p.stock) : "",
+      subscription: p.subscription === true,
+      subscriptionInterval: p.subscriptionInterval || "monthly",
     });
     setOpen(true);
   };
@@ -74,6 +76,10 @@ export function CatalogTab() {
         featured: form.featured,
         active: form.active,
         stock: form.stock.trim() ? Number(form.stock) : undefined,
+        subscription: form.subscription,
+        subscriptionInterval: form.subscription
+          ? form.subscriptionInterval
+          : undefined,
       };
       if (editing) {
         await updateProduct({ id: editing as never, ...payload });
@@ -309,6 +315,35 @@ export function CatalogTab() {
                   onCheckedChange={(v) => setForm({ ...form, active: v })}
                 />
               </div>
+              <div className="flex items-center justify-between">
+                <Label className="cursor-pointer">محصول اشتراکی</Label>
+                <Switch
+                  checked={form.subscription}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, subscription: v })
+                  }
+                />
+              </div>
+              {form.subscription && (
+                <div className="flex items-center justify-between">
+                  <Label className="cursor-pointer">دورهٔ صورتحساب</Label>
+                  <select
+                    value={form.subscriptionInterval}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        subscriptionInterval: e.target.value as
+                          | "monthly"
+                          | "yearly",
+                      })
+                    }
+                    className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
+                  >
+                    <option value="monthly">ماهانه</option>
+                    <option value="yearly">سالانه</option>
+                  </select>
+                </div>
+              )}
             </div>
             <Button
               onClick={handleSave}

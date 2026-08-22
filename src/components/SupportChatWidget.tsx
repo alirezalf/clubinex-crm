@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { departmentCls, departmentLabel, DEPARTMENTS } from "@/lib/departments";
 import { relativeDay } from "@/lib/format";
@@ -37,6 +38,7 @@ import {
   Send,
   Smile,
   Sparkles,
+  Ticket,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -259,6 +261,10 @@ export function SupportChatWidget() {
   const [replying, setReplying] = useState(false);
   const [faqQuery, setFaqQuery] = useState("");
   const [openFaq, setOpenFaq] = useState<string | null>(null);
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [ticketSubject, setTicketSubject] = useState("");
+  const [ticketBody, setTicketBody] = useState("");
+  const [converting, setConverting] = useState(false);
 
   const myOpen = useQuery(api.support.myOpen);
   const unread = useQuery(api.support.customerUnread);
@@ -271,6 +277,42 @@ export function SupportChatWidget() {
   const sendCustomer = useMutation(api.support.sendCustomer);
   const markRead = useMutation(api.support.markCustomerRead);
   const autoReply = useAction(api.supportAI.maybeAutoReply);
+  const createTicket = useMutation(api.tickets.create);
+
+  const openConvertTicket = () => {
+    const lastBodies = thread
+      .slice(-3)
+      .map((m) =>
+        `${m.fromCustomer ? "من" : m.senderName ?? "کارشناس"}: ${m.body}`,
+      )
+      .join("\n");
+    setTicketSubject(`گفتگوی پشتیبانی — ${relativeDay(Date.now())}`);
+    setTicketBody(
+      lastBodies ? `تبدیل‌شده از گفتگوی پشتیبانی:\n${lastBodies}` : "",
+    );
+    setConvertOpen(true);
+  };
+
+  const handleConvertTicket = async () => {
+    if (!ticketSubject.trim() || !ticketBody.trim() || !myOpen) return;
+    setConverting(true);
+    try {
+      await createTicket({
+        subject: ticketSubject.trim(),
+        body: ticketBody.trim(),
+        department: myOpen.department,
+        priority: "normal",
+      });
+      toast.success(
+        "تیکت پشتیبانی ایجاد شد — از بخش «تیکت‌ها» پیگیری کنید.",
+      );
+      setConvertOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "خطا در ساخت تیکت");
+    } finally {
+      setConverting(false);
+    }
+  };
 
   const endRef = useRef<HTMLDivElement>(null);
   const thread = messages?.msgs ?? [];
@@ -590,9 +632,65 @@ export function SupportChatWidget() {
 
             {view === "thread" && (
               <>
-                <Badge className={departmentCls(myOpen?.department)}>
-                  {departmentLabel(myOpen?.department)}
-                </Badge>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge className={departmentCls(myOpen?.department)}>
+                    {departmentLabel(myOpen?.department)}
+                  </Badge>
+                  {user && !user.isAnonymous && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 rounded-full text-xs"
+                      onClick={openConvertTicket}
+                    >
+                      <Ticket className="size-3.5 me-1" />
+                      تبدیل به تیکت
+                    </Button>
+                  )}
+                </div>
+
+                {convertOpen && (
+                  <div className="mt-3 space-y-2 rounded-2xl border border-primary/30 bg-primary/5 p-3">
+                    <Input
+                      value={ticketSubject}
+                      onChange={(e) => setTicketSubject(e.target.value)}
+                      placeholder="موضوع تیکت"
+                      className="h-9 rounded-xl"
+                    />
+                    <Textarea
+                      value={ticketBody}
+                      onChange={(e) => setTicketBody(e.target.value)}
+                      placeholder="شرح مسئله (پیش‌فرض: متن آخرین پیام‌ها)"
+                      className="min-h-20 rounded-xl text-sm"
+                    />
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        className="rounded-full"
+                        disabled={
+                          converting ||
+                          !ticketSubject.trim() ||
+                          !ticketBody.trim()
+                        }
+                        onClick={handleConvertTicket}
+                      >
+                        {converting && (
+                          <Loader2 className="size-3.5 animate-spin me-1" />
+                        )}
+                        ثبت تیکت
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="rounded-full"
+                        onClick={() => setConvertOpen(false)}
+                      >
+                        انصراف
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="mt-3 space-y-2.5">
                   {thread.map((m) => {
                     const isAuto = m.isAuto === true;

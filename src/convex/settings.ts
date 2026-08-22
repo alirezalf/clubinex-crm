@@ -16,6 +16,7 @@ const ALLOWED_KEYS = [
   "licenseOwner",
   "licenseExpiry", // ISO "YYYY-MM-DD"
   "navOrder", // comma-separated route slugs; controls sidebar/toolbar order
+  "demoDataEnabled", // "1" = auto-seed demo data on boot (default), "0" = off
   // integrations
   "smsProvider", "smsEndpoint", "smsApiKey", "smsSecret", "smsSender",
   "emailProvider", "emailEndpoint", "emailApiKey", "emailSender",
@@ -32,6 +33,7 @@ const DEFAULTS: Record<SettingKey, string> = {
   licenseOwner: "",
   licenseExpiry: "",
   navOrder: "",
+  demoDataEnabled: "1",
   smsProvider: "kavenegar", smsEndpoint: "", smsApiKey: "", smsSecret: "", smsSender: "",
   emailProvider: "resend", emailEndpoint: "", emailApiKey: "", emailSender: "",
   paymentProvider: "zarinpal", paymentMerchantId: "", paymentSecret: "",

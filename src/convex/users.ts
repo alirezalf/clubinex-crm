@@ -136,6 +136,7 @@ export const adminUpdateUser = mutation({
     nationalCode: v.optional(v.string()),
     address: v.optional(v.string()),
     territoryId: v.optional(v.id("territories")),
+    birthday: v.optional(v.string()), // شمسی "MM-DD"
     role: v.union(
       v.literal("admin"),
       v.literal("manager"),

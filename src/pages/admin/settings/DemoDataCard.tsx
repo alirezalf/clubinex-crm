@@ -1,6 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { useMutation } from "convex/react";
+import { Switch } from "@/components/ui/switch";
+import { useMutation, useQuery } from "convex/react";
 import { Loader2, Database, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,6 +12,9 @@ export function DemoDataCard() {
   const seedCrm = useMutation(api.crmSeed.seedCrmDemo);
   const seedSales = useMutation(api.crmSeed.seedSalesDemo);
   const seedSupport = useMutation(api.support.seedSupportDemo);
+  const setSetting = useMutation(api.settings.set);
+  const settings = useQuery(api.settings.appSettings);
+  const demoEnabled = settings?.demoDataEnabled !== "0";
   const [seeding, setSeeding] = useState(false);
 
   const handleSeed = () => {
@@ -77,6 +81,31 @@ export function DemoDataCard() {
             {seeding && <Loader2 className="size-4 animate-spin me-2" />}
             {seeding ? "در حال تزریق داده..." : "تزریق داده‌های آزمایشی"}
           </Button>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold">
+              اجرای خودکار داده‌های آزمایشی هنگام شروع برنامه
+            </p>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
+              اگر خاموش شود، در هر اجرا فقط محتوای واقعی (کاتالوگ، اسلایدرهای
+              صفحهٔ اصلی و سوالات متداول) بارگذاری می‌شود و داده‌های نمونهٔ
+              مشتریان، سفارش‌ها و تیکت‌ها ساخته نمی‌شوند. تزریق دستی از دکمهٔ
+              بالا همیشه ممکن است.
+            </p>
+          </div>
+          <Switch
+            checked={demoEnabled}
+            onCheckedChange={async (v) => {
+              await setSetting({ key: "demoDataEnabled", value: v ? "1" : "0" });
+              toast.success(
+                v
+                  ? "داده‌های آزمایشی در اجراهای بعدی ساخته می‌شوند"
+                  : "داده‌های آزمایشی غیرفعال شدند",
+              );
+            }}
+          />
         </div>
       </div>
     </div>

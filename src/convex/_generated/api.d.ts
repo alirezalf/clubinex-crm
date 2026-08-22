@@ -23,6 +23,7 @@ import type * as comments from "../comments.js";
 import type * as contacts from "../contacts.js";
 import type * as crm from "../crm.js";
 import type * as crmSeed from "../crmSeed.js";
+import type * as crons from "../crons.js";
 import type * as dashboards from "../dashboards.js";
 import type * as demo from "../demo.js";
 import type * as finance from "../finance.js";
@@ -72,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   contacts: typeof contacts;
   crm: typeof crm;
   crmSeed: typeof crmSeed;
+  crons: typeof crons;
   dashboards: typeof dashboards;
   demo: typeof demo;
   finance: typeof finance;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useAction, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AppShell } from "@/layouts/AppShell";
 import { Badge } from "@/components/ui/badge";
@@ -16,13 +16,13 @@ const INVOICE_STATUS: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "لغو شده", cls: "bg-rose-500/15 text-rose-700" },
 };
 
-export default function AccountingSyncPage() {
-  const invoices = useQuery(api.sales.listInvoices);
+export default function AccountingSyncPage() {  const invoices = useQuery(api.sales.listInvoices);
   const orders = useQuery(api.orders.listAll);
   const expenses = useQuery(api.finance.getExpenses);
   const exportLedger = useAction(api.accounting.exportLedgerCsv);
-
+  const setSyncStatus = useMutation(api.accounting.setSyncStatus);
   const [exporting, setExporting] = useState(false);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
 
   const summary = useMemo(() => {
     const inv = invoices ?? [];
@@ -133,6 +133,7 @@ export default function AccountingSyncPage() {
                       <th className="pb-2 font-medium">مشتری</th>
                       <th className="pb-2 font-medium">مبلغ</th>
                       <th className="pb-2 font-medium">وضعیت</th>
+                      <th className="pb-2 font-medium">همگام‌سازی</th>
                       <th className="pb-2 font-medium">تاریخ</th>
                     </tr>
                   </thead>
@@ -158,6 +159,38 @@ export default function AccountingSyncPage() {
                           >
                             {INVOICE_STATUS[i.status]?.label ?? i.status}
                           </span>
+                        </td>
+                        <td className="py-2.5">
+                          <Button
+                            size="sm"
+                            variant={
+                              i.syncStatus === "synced" ? "outline" : "default"
+                            }
+                            className="h-7 rounded-full px-2.5 text-[11px]"
+                            disabled={syncingId === i._id}
+                            onClick={async () => {
+                              setSyncingId(i._id);
+                              try {
+                                await setSyncStatus({
+                                  invoiceId: i._id,
+                                  status:
+                                    i.syncStatus === "synced"
+                                      ? "pending"
+                                      : "synced",
+                                });
+                              } finally {
+                                setSyncingId(null);
+                              }
+                            }}
+                          >
+                            {syncingId === i._id ? (
+                              <Loader2 className="size-3 animate-spin" />
+                            ) : i.syncStatus === "synced" ? (
+                              "لغو همگام‌سازی"
+                            ) : (
+                              "علامت همگام‌سازی"
+                            )}
+                          </Button>
                         </td>
                         <td className="py-2.5 text-muted-foreground">
                           {formatDateTime(i.createdAt)}

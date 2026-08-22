@@ -166,7 +166,30 @@ export const onOrderPaid = internalMutation({
         total: order.total,
         status: "paid",
         paidAt: Date.now(),
+        syncStatus: "pending",
         createdAt: Date.now(),
+      });
+    }
+
+    // 6) Subscription products: buying one auto-creates the member's
+    //    subscription (monthly or yearly), starting now.
+    if (product?.subscription) {
+      const interval =
+        product.subscriptionInterval === "yearly" ? "yearly" : "monthly";
+      const periodMs =
+        interval === "yearly" ? 365 * 86_400_000 : 30 * 86_400_000;
+      const now = Date.now();
+      await ctx.db.insert("subscriptions", {
+        userId: order.userId,
+        productId: product._id,
+        planName: product.name,
+        status: "active",
+        startDate: now,
+        currentPeriodEnd: now + periodMs,
+        amount: order.total,
+        interval,
+        createdAt: now,
+        updatedAt: now,
       });
     }
   },

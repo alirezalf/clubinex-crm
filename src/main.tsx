@@ -13,7 +13,7 @@ import SocialIntegrationPage from "./pages/crm/marketing/SocialIntegrationPage";
 import SurveysPage from "./pages/crm/marketing/SurveysPage";
 
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient, useMutation } from "convex/react";
+import { ConvexReactClient, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { DEFAULT_THEME, THEME_IDS } from "@/lib/themes";
 import { ThemeProvider } from "next-themes";
@@ -98,23 +98,28 @@ export function SeedOnBoot() {
   const seedSupportDemo = useMutation(api.support.seedSupportDemo);
   const seedFaqs = useMutation(api.support.seedFaqsIfEmpty);
   const seedSlides = useMutation(api.slides.seedSlides);
+  // Demo data seeding can be disabled from Settings → demo data card. Real
+  // content (super admin, catalog, FAQ, hero slides) always seeds.
+  const settings = useQuery(api.settings.appSettings);
+  const demoEnabled = settings?.demoDataEnabled !== "0";
   useEffect(() => {
     // Run every seeder independently: one failure must never leave the other
     // sections empty. Each mutation is idempotent, so repeat boots are safe.
 
     (async () => {
       const steps = [
-        ["seed.ensureSuperAdmin", ensureSuperAdmin],
-        ["products.seedIfEmpty", seedCatalog],
-        ["demo.seedDemoData", seedDemoData],
-        ["crmSeed.seedCrmDemo", seedCrmDemo],
-        ["crmSeed.seedSalesDemo", seedSalesDemo],
-        ["support.seedSupportDemo", seedSupportDemo],
-        ["support.seedFaqsIfEmpty", seedFaqs],
-        ["slides.seedSlides", seedSlides],
+        ["seed.ensureSuperAdmin", ensureSuperAdmin, true],
+        ["products.seedIfEmpty", seedCatalog, true],
+        ["demo.seedDemoData", seedDemoData, demoEnabled],
+        ["crmSeed.seedCrmDemo", seedCrmDemo, demoEnabled],
+        ["crmSeed.seedSalesDemo", seedSalesDemo, demoEnabled],
+        ["support.seedSupportDemo", seedSupportDemo, demoEnabled],
+        ["support.seedFaqsIfEmpty", seedFaqs, true],
+        ["slides.seedSlides", seedSlides, true],
       ] as const;
 
-      for (const [name, run] of steps) {
+      for (const [name, run, enabled] of steps) {
+        if (!enabled) continue;
         try {
           await run();
         } catch (err) {
@@ -131,6 +136,7 @@ export function SeedOnBoot() {
     seedSupportDemo,
     seedFaqs,
     seedSlides,
+    demoEnabled,
   ]);
   return null;
 }

@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isAdminUser } from "./helpers";
+import { isAdminUser, isoToJalali } from "./helpers";
 
 export const listJobs = query({
   args: {},
@@ -156,6 +156,33 @@ export const processJob = internalMutation({
       console.error("Job failed:", e);
       await ctx.db.patch(job._id, { status: "failed", updatedAt: Date.now() });
     }
+  },
+});
+
+/**
+ * Daily cron target: fire the `birthday` notification rule for every user
+ * whose Jalali birthday (stored as "MM-DD") matches today.
+ */
+export const fireBirthdays = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = new Date();
+    const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const { jm, jd } = isoToJalali(iso);
+    const today = `${String(jm).padStart(2, "0")}-${String(jd).padStart(2, "0")}`;
+
+    const users = await ctx.db.query("users").collect();
+    let fired = 0;
+    for (const u of users) {
+      if (u.birthday === today) {
+        await ctx.runMutation(internal.inAppNotifications.triggerEvent, {
+          event: "birthday",
+          userId: u._id,
+        });
+        fired += 1;
+      }
+    }
+    return { checked: users.length, fired };
   },
 });
 
