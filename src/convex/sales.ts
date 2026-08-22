@@ -175,15 +175,69 @@ export const createInvoice = mutation({
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
-    const count = (await ctx.db.query("invoices").collect()).length;
+    // Next free number (max existing suffix + 1) so deletions never
+    // cause duplicate invoice numbers.
+    let maxNum = 0;
+    for (const i of await ctx.db.query("invoices").collect()) {
+      const m = /^F-(\d+)$/.exec(i.invoiceNumber ?? "");
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
     const now = Date.now();
     const id = await ctx.db.insert("invoices", {
-      invoiceNumber: `F-${pad(count + 1)}`,
+      invoiceNumber: `F-${pad(maxNum + 1)}`,
       customerName: args.customerName.trim(),
       total: args.total,
       status: args.status,
       dueAt: now + 7 * 86_400_000,
       createdAt: now,
+    });
+    return id;
+  },
+});
+
+/** Convert an accepted quote into an invoice (Vtiger: Quote → Invoice). */
+export const generateInvoiceFromQuote = mutation({
+  args: { quoteId: v.id("quotes") },
+  handler: async (ctx, { quoteId }) => {
+    await assertAdmin(ctx);
+    const quote = await ctx.db.get(quoteId);
+    if (!quote) throw new Error("پیش‌فاکتور یافت نشد");
+
+    // One quote → one invoice: never double-bill the same quote.
+    const existing = await ctx.db
+      .query("invoices")
+      .filter((q) => q.eq(q.field("quoteId"), quoteId))
+      .first();
+    if (existing) {
+      throw new Error(
+        `برای پیش‌فاکتور ${quote.quoteNumber} قبلاً فاکتور صادر شده است`,
+      );
+    }
+
+    let maxNum = 0;
+    for (const i of await ctx.db.query("invoices").collect()) {
+      const m = /^F-(\d+)$/.exec(i.invoiceNumber ?? "");
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
+    const now = Date.now();
+    let customerName = quote.name;
+    if (quote.accountId) {
+      customerName = (await ctx.db.get(quote.accountId))?.name ?? customerName;
+    }
+    const id = await ctx.db.insert("invoices", {
+      invoiceNumber: `F-${pad(maxNum + 1)}`,
+      quoteId: quote._id,
+      customerName,
+      total: quote.total,
+      status: "issued",
+      dueAt: now + 7 * 86_400_000,
+      createdAt: now,
+    });
+    await logAudit(ctx, {
+      action: "invoice.created",
+      entity: "invoices",
+      entityId: id,
+      details: `از پیش‌فاکتور ${quote.quoteNumber} — ${quote.name}`,
     });
     return id;
   },

@@ -716,6 +716,15 @@
     border-radius: 9999px;
   }
 
+  /* hide the scrollbar entirely while keeping scroll functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none; /* IE & Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+
   /* soft glassy hover lift used across cards */
   .lift {
     transition:

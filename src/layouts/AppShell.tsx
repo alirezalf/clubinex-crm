@@ -38,12 +38,15 @@ import { motion } from "framer-motion";
 import logo from "@/assets/clubinex-mark.svg";
 import {
   BarChart3,
+  CircleUserRound,
   KeyRound,
   LayoutDashboard,
   LogOut,
   Menu, ChevronRight, ChevronLeft,
+  Search,
   Settings,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import {
   NAV_ITEMS,
@@ -136,6 +139,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const becomeAdmin = useMutation(api.admin.becomeAdmin);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState("");
+
+  // Sidebar search: hide sections/items that don't match the query.
+  const navQ = navQuery.trim().toLowerCase();
+  const searching = navQ.length > 0;
+  const matches = (label: string) =>
+    !navQ || label.toLowerCase().includes(navQ);
+  const filterNav = <T extends { to: string; label: string }>(
+    items: readonly T[],
+  ): T[] =>
+    items.filter((i) => matches(i.label) || i.to.toLowerCase().includes(navQ));
+
+  type SearchResultItem = {
+    to: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge: string | null;
+  };
 
   // Configurable sidebar/toolbar order: `navOrder` is a comma-separated list
   // of route slugs. Listed items come first (in that order); unlisted items
@@ -159,6 +180,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     return true; // Admins see everything
   }).sort((a: any, b: any) => orderIndexOf(a.to) - orderIndexOf(b.to));
+
+  // Flat, filtered result list used while the sidebar search is active.
+  const searchResults: SearchResultItem[] = searching
+    ? ([
+        ...filterNav(mainNavItems),
+        ...(isAdmin ? filterNav(CRM_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(SALES_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(SUPPORT_NAV_ITEMS) : []),
+        ...(isAdmin && matches("گزارش‌های فروش")
+          ? [
+              {
+                to: "/crm/reports",
+                label: "گزارش‌های فروش",
+                icon: BarChart3,
+                badge: null,
+              },
+            ]
+          : []),
+        ...(isAdmin ? filterNav(ADMIN_NAV_ITEMS) : []),
+      ] as SearchResultItem[])
+    : [];
+
+  // Flat, filtered list for the mobile drawer (includes productivity + AI).
+  const mobileSearchResults: SearchResultItem[] = searching
+    ? ([
+        ...filterNav(mainNavItems),
+        ...(isAdmin ? filterNav(CRM_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(PRODUCTIVITY_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(AI_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(SALES_NAV_ITEMS) : []),
+        ...(isAdmin ? filterNav(SUPPORT_NAV_ITEMS) : []),
+        ...(isAdmin && matches("گزارش‌های فروش")
+          ? [
+              {
+                to: "/crm/reports",
+                label: "گزارش‌های فروش",
+                icon: BarChart3,
+                badge: null,
+              },
+            ]
+          : []),
+        ...(isAdmin ? filterNav(ADMIN_NAV_ITEMS) : []),
+      ] as SearchResultItem[])
+    : [];
 
   // Promote the very first member to admin so they can set the club up.
   useEffect(() => {
@@ -270,49 +335,32 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>}
           </NavLink>
 
-          <nav className="mt-6 flex-1 space-y-1 overflow-y-auto pe-1">
-            {mainNavItems.map(({ to, label, icon, badge }) => (
-              <NavLinkItem
-                key={to}
-                to={to}
-                label={label}
-                icon={icon}
-                badge={badge}
-                count={badgeCountFor(badge)} collapsed={collapsed}
+          {!collapsed && (
+            <div className="relative mt-5 px-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" />
+              <input
+                value={navQuery}
+                onChange={(e) => setNavQuery(e.target.value)}
+                placeholder="جستجوی منو…"
+                className="h-9 w-full rounded-full border border-white/70 bg-white/60 ps-9 pe-8 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5"
               />
-            ))}
-            {isAdmin && (
+              {navQuery && (
+                <button
+                  type="button"
+                  onClick={() => setNavQuery("")}
+                  aria-label="پاک کردن جستجو"
+                  className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <nav className="mt-5 flex-1 space-y-1 overflow-y-auto pe-1 scrollbar-hide">
+            {searching ? (
               <>
-                {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                  CRM
-                </div>}
-                {CRM_NAV_ITEMS.map(({ to, label, icon }) => (
-                  <NavLinkItem
-                    key={to}
-                    to={to}
-                    label={label}
-                    icon={icon}
-                    badge={null}
-                    count={undefined} collapsed={collapsed}
-                  />
-                ))}
-                {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                  فروش
-                </div>}
-                {SALES_NAV_ITEMS.map(({ to, label, icon }) => (
-                  <NavLinkItem
-                    key={to}
-                    to={to}
-                    label={label}
-                    icon={icon}
-                    badge={null}
-                    count={undefined} collapsed={collapsed}
-                  />
-                ))}
-                {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                  پشتیبانی
-                </div>}
-                {SUPPORT_NAV_ITEMS.map(({ to, label, icon, badge }) => (
+                {searchResults.map(({ to, label, icon, badge }) => (
                   <NavLinkItem
                     key={to}
                     to={to}
@@ -322,29 +370,90 @@ export function AppShell({ children }: { children: ReactNode }) {
                     count={badgeCountFor(badge)} collapsed={collapsed}
                   />
                 ))}
-                {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                  گزارش‌ها
-                </div>}
-                <NavLinkItem
-                  to="/crm/reports"
-                  label="گزارش‌های فروش"
-                  icon={BarChart3}
-                  badge={null}
-                  count={undefined} collapsed={collapsed}
-                />
-                {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
-                  مدیریت باشگاه
-                </div>}
-                {ADMIN_NAV_ITEMS.map(({ to, label, icon }) => (
+                {searchResults.length === 0 && (
+                  <div className="px-3 py-8 text-center text-xs text-muted-foreground">
+                    موردی با «{navQuery}» در منو یافت نشد
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {mainNavItems.map(({ to, label, icon, badge }) => (
                   <NavLinkItem
                     key={to}
                     to={to}
                     label={label}
                     icon={icon}
-                    badge={null}
-                    count={undefined} collapsed={collapsed}
+                    badge={badge}
+                    count={badgeCountFor(badge)} collapsed={collapsed}
                   />
                 ))}
+                {isAdmin && (
+                  <>
+                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                      CRM
+                    </div>}
+                    {CRM_NAV_ITEMS.map(({ to, label, icon }) => (
+                      <NavLinkItem
+                        key={to}
+                        to={to}
+                        label={label}
+                        icon={icon}
+                        badge={null}
+                        count={undefined} collapsed={collapsed}
+                      />
+                    ))}
+                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                      فروش
+                    </div>}
+                    {SALES_NAV_ITEMS.map(({ to, label, icon }) => (
+                      <NavLinkItem
+                        key={to}
+                        to={to}
+                        label={label}
+                        icon={icon}
+                        badge={null}
+                        count={undefined} collapsed={collapsed}
+                      />
+                    ))}
+                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                      پشتیبانی
+                    </div>}
+                    {SUPPORT_NAV_ITEMS.map(({ to, label, icon, badge }) => (
+                      <NavLinkItem
+                        key={to}
+                        to={to}
+                        label={label}
+                        icon={icon}
+                        badge={badge}
+                        count={badgeCountFor(badge)} collapsed={collapsed}
+                      />
+                    ))}
+                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                      گزارش‌ها
+                    </div>}
+                    <NavLinkItem
+                      to="/crm/reports"
+                      label="گزارش‌های فروش"
+                      icon={BarChart3}
+                      badge={null}
+                      count={undefined} collapsed={collapsed}
+                    />
+                    {!collapsed && <div className="pt-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
+                      مدیریت باشگاه
+                    </div>}
+                    {ADMIN_NAV_ITEMS.map(({ to, label, icon }) => (
+                      <NavLinkItem
+                        key={to}
+                        to={to}
+                        label={label}
+                        icon={icon}
+                        badge={null}
+                        count={undefined} collapsed={collapsed}
+                      />
+                    ))}
+                  </>
+                )}
               </>
             )}
           </nav>
@@ -388,6 +497,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <LayoutDashboard className="size-4" />
                   داشبورد من
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => navigate("/profile")}
+                  className="cursor-pointer"
+                >
+                  <CircleUserRound className="size-4" />
+                  پروفایل من
                 </DropdownMenuItem>
                 {isAdmin && (
                   <DropdownMenuItem
@@ -467,6 +583,49 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <JalaliClock />
                       </div>
 
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" />
+                        <input
+                          value={navQuery}
+                          onChange={(e) => setNavQuery(e.target.value)}
+                          placeholder="جستجوی منو…"
+                          className="h-9 w-full rounded-full border border-white/70 bg-white/50 pe-8 ps-9 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5"
+                        />
+                        {navQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setNavQuery("")}
+                            aria-label="پاک کردن جستجو"
+                            className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:text-foreground"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {searching ? (
+                        <div className="space-y-1">
+                          {mobileSearchResults.map(
+                            ({ to, label, icon, badge }) => (
+                              <NavLinkItem
+                                key={to}
+                                to={to}
+                                label={label}
+                                icon={icon}
+                                badge={badge}
+                                count={badgeCountFor(badge)} collapsed={collapsed}
+                                onClick={() => setMobileOpen(false)}
+                              />
+                            ),
+                          )}
+                          {mobileSearchResults.length === 0 && (
+                            <div className="px-3 py-8 text-center text-xs text-muted-foreground">
+                              موردی با «{navQuery}» در منو یافت نشد
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <>
                       <div className="space-y-1">
                         <div className="px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground/70">
                           منوی اصلی
@@ -582,6 +741,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                               />
                             ))}
                           </div>
+                        </>
+                      )}
                         </>
                       )}
                     </div>
@@ -715,6 +876,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     >
                       <LayoutDashboard className="size-4" />
                       داشبورد من
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => navigate("/profile")}
+                      className="cursor-pointer"
+                    >
+                      <CircleUserRound className="size-4" />
+                      پروفایل من
                     </DropdownMenuItem>
                     {isAdmin && (
                       <DropdownMenuItem

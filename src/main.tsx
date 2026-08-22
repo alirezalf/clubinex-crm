@@ -35,6 +35,7 @@ import "./types/global.d.ts";
 import Landing from "./pages/public/Landing.tsx";
 import AuthPage from "./pages/public/Auth.tsx";
 import Dashboard from "./pages/customer/Dashboard.tsx";
+import ProfilePage from "./pages/customer/ProfilePage.tsx";
 import NotificationsPage from "./pages/customer/NotificationsPage.tsx";
 import Catalog from "./pages/public/Catalog.tsx";
 import ItemDetail from "./pages/public/ItemDetail.tsx";
@@ -227,6 +228,14 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <RequireAuth>
                     <Dashboard />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <RequireAuth>
+                    <ProfilePage />
                   </RequireAuth>
                 }
               />

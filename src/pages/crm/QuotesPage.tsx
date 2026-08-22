@@ -19,7 +19,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { formatPrice, formatDateTime } from "@/lib/format";
 import { useMutation, useQuery } from "convex/react";
 import {
+  FileSpreadsheet,
   FileText,
+  Loader2,
   Pencil,
   Plus,
   Search,
@@ -68,6 +70,8 @@ function QuotesConsole() {
   const updateQuote = useMutation(api.sales.updateQuote);
   const setQuoteStatus = useMutation(api.sales.setQuoteStatus);
   const removeQuote = useMutation(api.sales.removeQuote);
+  const convertToInvoice = useMutation(api.sales.generateInvoiceFromQuote);
+  const [converting, setConverting] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -160,6 +164,20 @@ function QuotesConsole() {
       toast.success("وضعیت تغییر کرد");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "خطا");
+    }
+  };
+
+  const handleConvert = async (q: (typeof quotes)[number]) => {
+    setConverting(q._id);
+    try {
+      await convertToInvoice({ quoteId: q._id as never });
+      toast.success(`فاکتور از پیش‌فاکتور «${q.name}» صادر شد`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "خطا در صدور فاکتور",
+      );
+    } finally {
+      setConverting(null);
     }
   };
 
@@ -282,6 +300,20 @@ function QuotesConsole() {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex justify-end gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 rounded-full text-primary"
+                          title="تبدیل به فاکتور"
+                          disabled={converting === q._id}
+                          onClick={() => handleConvert(q)}
+                        >
+                          {converting === q._id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="size-3.5" />
+                          )}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"

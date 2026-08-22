@@ -425,6 +425,7 @@ const schema = defineSchema(
     invoices: defineTable({
       invoiceNumber: v.string(), // e.g. F-0001
       orderId: v.optional(v.id("orders")),
+      quoteId: v.optional(v.id("quotes")), // منشأ فاکتور: پیش‌فاکتور تبدیل‌شده
       userId: v.optional(v.id("users")),
       customerName: v.string(),
       total: v.number(),

@@ -37,10 +37,12 @@ import {
   BellRing,
   Landmark,
   PhoneCall,
+  CircleUserRound,
 } from "lucide-react";
 
 export const NAV_ITEMS = [
   { to: "/dashboard", label: "داشبورد", icon: LayoutDashboard, badge: null },
+  { to: "/profile", label: "پروفایل من", icon: CircleUserRound, badge: null },
   { to: "/notifications", label: "همه اعلان‌ها", icon: BellRing, badge: "notifications" },
   { to: "/catalog", label: "کاتالوگ", icon: Store, badge: null },
   { to: "/chat", label: "چت با اعضا", icon: MessageCircle, badge: "chat" },

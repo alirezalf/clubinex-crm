@@ -323,6 +323,42 @@ export const changePassword = mutation({
 });
 
 /**
+ * Update the signed-in user's own profile (self-service). Only the account
+ * holder can change these fields; role/email are managed by admins.
+ */
+export const updateOwnProfile = mutation({
+  args: {
+    name: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    nationalCode: v.optional(v.string()),
+    address: v.optional(v.string()),
+    birthday: v.optional(v.string()), // شمسی "MM-DD"
+    image: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await getMe(ctx);
+    if (!user) throw new Error("ابتدا وارد حساب شوید");
+
+    const patch: Record<string, string> = {};
+    if (args.name !== undefined) patch.name = args.name.trim();
+    if (args.phone !== undefined) patch.phone = args.phone.trim();
+    if (args.nationalCode !== undefined)
+      patch.nationalCode = args.nationalCode.trim();
+    if (args.address !== undefined) patch.address = args.address.trim();
+    if (args.birthday !== undefined) patch.birthday = args.birthday.trim();
+    if (args.image !== undefined) patch.image = args.image.trim();
+
+    await ctx.db.patch(user._id, patch);
+    await logAudit(ctx, {
+      action: "user.profile_updated",
+      entity: "users",
+      entityId: user._id,
+      details: "کاربر پروفایل خود را به‌روزرسانی کرد",
+    });
+  },
+});
+
+/**
  * Full records of one member (Vtiger-style record detail): the account,
  * stats, and a merged timeline of orders, bookings, tickets, messages and
  * audit events — so support can open a caller's full history in one screen.
