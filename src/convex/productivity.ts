@@ -371,7 +371,73 @@ export const uploadDocument = mutation({
 export const deleteDocument = mutation({
   args: { documentId: v.id("documents") },
   handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (doc?.fileId) {
+      try {
+        await ctx.storage.delete(doc.fileId);
+      } catch {
+        /* file may already be gone */
+      }
+    }
     await ctx.db.delete(args.documentId);
+  },
+});
+
+/** Generate a storage upload URL for document file attachment. */
+export const generateDocumentUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const me = await getMe(ctx);
+    if (!me) throw new Error("Unauthorized");
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+/** Attach a uploaded file to a document. */
+export const setDocumentFile = mutation({
+  args: {
+    documentId: v.id("documents"),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, args) => {
+    const me = await getMe(ctx);
+    if (!me) throw new Error("Unauthorized");
+    // Remove old file if exists
+    const doc = await ctx.db.get(args.documentId);
+    if (doc?.fileId) {
+      try {
+        await ctx.storage.delete(doc.fileId);
+      } catch {
+        /* ignore */
+      }
+    }
+    const fileUrl = await ctx.storage.getUrl(args.storageId);
+    await ctx.db.patch(args.documentId, {
+      fileId: args.storageId,
+      fileUrl: fileUrl ?? undefined,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Remove attached file from a document. */
+export const removeDocumentFile = mutation({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc) throw new Error("سند یافت نشد");
+    if (doc.fileId) {
+      try {
+        await ctx.storage.delete(doc.fileId);
+      } catch {
+        /* ignore */
+      }
+    }
+    await ctx.db.patch(args.documentId, {
+      fileId: undefined,
+      fileUrl: undefined,
+      updatedAt: Date.now(),
+    });
   },
 });
 

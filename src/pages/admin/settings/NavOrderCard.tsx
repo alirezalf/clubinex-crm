@@ -1,7 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { useMutation } from "convex/react";
-import { GripVertical, ListOrdered, Loader2 } from "lucide-react";
+import { GripVertical, ListOrdered, Loader2, Lock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ALL_NAV_ITEMS } from "@/layouts/navItems";
@@ -23,7 +23,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+/** Items that cannot be removed from the nav — they are core messaging features. */
+const PROTECTED_ROUTES = ["/inbox", "/chat"];
+
 function SortableItem({ item }: { item: { to: string; label: string } }) {
+  const isProtected = PROTECTED_ROUTES.includes(item.to);
   const {
     attributes,
     listeners,
@@ -31,7 +35,7 @@ function SortableItem({ item }: { item: { to: string; label: string } }) {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: item.to });
+  } = useSortable({ id: item.to, disabled: isProtected });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -47,7 +51,15 @@ function SortableItem({ item }: { item: { to: string; label: string } }) {
       className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3 dark:border-white/5 dark:bg-white/5"
     >
       <div className="flex flex-col">
-        <span className="text-sm font-medium">{item.label}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm font-medium">{item.label}</span>
+          {isProtected && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">
+              <Lock className="size-2.5" />
+              پیام خصوصی
+            </span>
+          )}
+        </div>
         <span className="text-[10px] text-muted-foreground" dir="ltr">
           {item.to}
         </span>
@@ -55,7 +67,8 @@ function SortableItem({ item }: { item: { to: string; label: string } }) {
       <div
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none p-2 text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        className={"cursor-grab touch-none p-2 text-muted-foreground hover:text-foreground active:cursor-grabbing" + (isProtected ? " opacity-30" : "")}
+        title={isProtected ? "پیام‌های خصوصی قابل حذف نیستند" : undefined}
       >
         <GripVertical className="size-5" />
       </div>

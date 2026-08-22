@@ -42,6 +42,8 @@ import {
   CircleUserRound,
   Contact,
   Headset,
+  FolderKanban,
+  Home,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -80,10 +82,25 @@ const SIDEBAR_SECTIONS: {
   }[];
 }[] = [
   {
+    id: "home",
+    title: "خانه",
+    icon: Home,
+    items: NAV_ITEMS.map((i) => ({ ...i, badge: i.badge as string | null })),
+  },
+  {
     id: "crm",
     title: "CRM",
     icon: Contact,
     items: CRM_NAV_ITEMS.map((i) => ({ ...i, badge: null as string | null })),
+  },
+  {
+    id: "productivity",
+    title: "بهره‌وری و هوش مصنوعی",
+    icon: FolderKanban,
+    items: [
+      ...PRODUCTIVITY_NAV_ITEMS.map((i) => ({ ...i, badge: null as string | null })),
+      ...AI_NAV_ITEMS.map((i) => ({ ...i, badge: null as string | null })),
+    ],
   },
   {
     id: "sales",
@@ -217,6 +234,7 @@ export function AppShell({
   const [sectionsOpen, setSectionsOpen] = useState<Record<string, boolean>>(
     () => {
       const base: Record<string, boolean> = {
+        home: true,
         crm: true,
         sales: true,
         support: true,
@@ -570,16 +588,6 @@ export function AppShell({
               </>
             ) : (
               <>
-                {mainNavItems.map(({ to, label, icon, badge }) => (
-                  <NavLinkItem
-                    key={to}
-                    to={to}
-                    label={label}
-                    icon={icon}
-                    badge={badge}
-                    count={badgeCountFor(badge)} collapsed={collapsed}
-                  />
-                ))}
                 {isAdmin &&
                   SIDEBAR_SECTIONS.map((section) =>
                     collapsed ? (
@@ -644,7 +652,7 @@ export function AppShell({
 
           <div className="mt-4 space-y-3 border-t border-white/60 pt-4 dark:border-white/10">
             <div className="flex items-center justify-between px-2">
-              {!collapsed && <span className="text-xs text-muted-foreground">ظاهر</span>}
+              {}
               <div className={cn(collapsed && "mx-auto")}><ThemeToggle /></div>
             </div>
             <DropdownMenu>

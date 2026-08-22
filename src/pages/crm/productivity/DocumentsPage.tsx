@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { AppShell } from "@/layouts/AppShell";
@@ -36,6 +36,10 @@ import {
   Trash2,
   PenTool,
   FolderKanban,
+  Paperclip,
+  Download,
+  X,
+  Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router";
@@ -46,6 +50,9 @@ export default function DocumentsPage() {
   const projects = useQuery(api.productivity.listProjectsOverview, {});
   const uploadDoc = useMutation(api.productivity.uploadDocument);
   const deleteDoc = useMutation(api.productivity.deleteDocument);
+  const generateUploadUrl = useMutation(api.productivity.generateDocumentUploadUrl);
+  const setDocumentFile = useMutation(api.productivity.setDocumentFile);
+  const removeDocumentFile = useMutation(api.productivity.removeDocumentFile);
 
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -54,6 +61,8 @@ export default function DocumentsPage() {
     status: "draft",
     projectId: "none",
   });
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   if (documents === undefined) {
     return (
@@ -71,12 +80,50 @@ export default function DocumentsPage() {
     return (projects ?? []).find((p: any) => p._id === pid)?.name ?? null;
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, documentId?: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد");
+      return;
+    }
+
+    setUploadingFile(file);
+    setUploading(true);
+    try {
+      const uploadUrl = await generateUploadUrl();
+      const result = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      const { storageId } = await result.json();
+      await setDocumentFile({ documentId: documentId as never, storageId: storageId as never });
+      toast.success("فایل با موفقیت پیوست شد");
+    } catch {
+      toast.error("خطا در آپلود فایل");
+    } finally {
+      setUploading(false);
+      setUploadingFile(null);
+      if (e.target) e.target.value = "";
+    }
+  };
+
+  const handleRemoveFile = async (documentId: string) => {
+    try {
+      await removeDocumentFile({ documentId: documentId as never });
+      toast.success("فایل پیوست حذف شد");
+    } catch {
+      toast.error("خطا در حذف فایل");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title) return;
 
     try {
-      await uploadDoc({
+      const docId = await uploadDoc({
         title: formData.title,
         description: formData.description,
         status: formData.status as any,
@@ -86,7 +133,8 @@ export default function DocumentsPage() {
       toast.success("سند با موفقیت ایجاد شد");
       setOpen(false);
       setFormData({ title: "", description: "", status: "draft", projectId: "none" });
-    } catch (err) {
+      setUploadingFile(null);
+    } catch {
       toast.error("خطا در ایجاد سند");
     }
   };
@@ -209,7 +257,47 @@ export default function DocumentsPage() {
                   </p>
                 </div>
               )}
-              <Button type="submit" className="w-full">
+              <div className="space-y-2">
+                <Label>فایل پیوست (اختیاری)</Label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    className="hidden"
+                    id="doc-file-input"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.zip,.txt,.csv"
+                    onChange={(e) => handleFileSelect(e)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => document.getElementById("doc-file-input")?.click()}
+                    disabled={uploading}
+                  >
+                    {uploading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
+                    {uploadingFile ? uploadingFile.name : "انتخاب فایل"}
+                  </Button>
+                  {uploadingFile && !uploading && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-destructive"
+                      onClick={() => setUploadingFile(null)}
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  فرمت‌های مجاز: PDF، Word، Excel، تصویر، ZIP — حداکثر ۲۰ مگابایت
+                </p>
+              </div>
+              <Button type="submit" className="w-full" disabled={uploading}>
                 ذخیره سند
               </Button>
             </form>
@@ -229,6 +317,7 @@ export default function DocumentsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-center">عنوان سند</TableHead>
+                      <TableHead className="text-center">فایل پیوست</TableHead>
                       <TableHead className="text-center">وضعیت</TableHead>
                       <TableHead className="text-center">پروژه مرتبط</TableHead>
                       <TableHead className="text-center">تاریخ ایجاد</TableHead>
@@ -245,6 +334,48 @@ export default function DocumentsPage() {
                               <FileText className="size-4 text-muted-foreground shrink-0" />
                               <span className="truncate">{doc.title}</span>
                             </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {doc.fileUrl ? (
+                              <div className="flex items-center justify-center gap-1.5">
+                                <Paperclip className="size-3.5 text-primary" />
+                                <a
+                                  href={doc.fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-primary hover:underline truncate max-w-[120px]"
+                                >
+                                  فایل پیوست
+                                </a>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-6 text-destructive/70 hover:text-destructive"
+                                  onClick={() => handleRemoveFile(doc._id)}
+                                >
+                                  <X className="size-3" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-center">
+                                <input
+                                  type="file"
+                                  className="hidden"
+                                  id={`file-${doc._id}`}
+                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.zip,.txt,.csv"
+                                  onChange={(e) => handleFileSelect(e, doc._id)}
+                                />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                                  onClick={() => document.getElementById(`file-${doc._id}`)?.click()}
+                                >
+                                  <Upload className="size-3" />
+                                  پیوست
+                                </Button>
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="text-center">
                             {getStatusBadge(doc.status)}
@@ -276,6 +407,14 @@ export default function DocumentsPage() {
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
+                              {doc.fileUrl && (
+                                <Button variant="outline" size="sm" className="gap-2" asChild>
+                                  <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer">
+                                    <Download className="size-4" />
+                                    دانلود
+                                  </a>
+                                </Button>
+                              )}
                               <Button variant="outline" size="sm" className="gap-2">
                                 <PenTool className="size-4" />
                                 امضا
