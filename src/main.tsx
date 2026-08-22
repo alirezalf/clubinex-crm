@@ -5,6 +5,7 @@
 import "@vly-ai/integrations";
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
+import { AppSettingsEffect } from "@/components/AppSettingsEffect";
 import { SupportChatWidget } from "@/components/SupportChatWidget";
 import { VlyToolbar } from "./components/vly-toolbar-readonly.tsx";
 import { InstrumentationProvider } from "@/instrumentation.tsx";
@@ -202,6 +203,7 @@ createRoot(document.getElementById("root")!).render(
           enableSystem={false}
           disableTransitionOnChange
         >
+          <AppSettingsEffect />
           <BrowserRouter>
             <RouteSyncer />
             <Routes>

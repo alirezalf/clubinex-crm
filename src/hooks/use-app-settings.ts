@@ -4,8 +4,6 @@
  */
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { useTheme } from "next-themes";
-import { useEffect } from "react";
 
 export const ACCENTS: Record<
   string,
@@ -34,42 +32,19 @@ export const ACCENTS: Record<
 };
 
 export const FONTS: Record<string, { label: string; family: string }> = {
-  default: { label: "پیش‌فرض سیستم", family: "" },
+  default: {
+    label: "پیش‌فرض برنامه",
+    family: "'Vazirmatn', Tahoma, 'Segoe UI', sans-serif",
+  },
   tahoma: { label: "تاهوما", family: "Tahoma, 'Segoe UI', sans-serif" },
   vazirmatn: { label: "وزیرمتن", family: "'Vazirmatn', Tahoma, sans-serif" },
   iransansx: { label: "ایران‌سنس", family: "'IRANSansX', Tahoma, sans-serif" },
   shabnam: { label: "شبنم", family: "'Shabnam', Tahoma, sans-serif" },
 };
 
-/** Load app settings and apply the chosen accent + font live. */
+/** Load app settings (accent, font, brand, license, …). */
 export function useAppSettings() {
   const settings = useQuery(api.settings.appSettings);
   const license = useQuery(api.settings.licenseStatus);
-  const { resolvedTheme } = useTheme();
-
-  useEffect(() => {
-    if (!settings) return;
-    const root = document.documentElement;
-    const font = FONTS[settings.font] ?? FONTS.default;
-    document.body.style.fontFamily = font.family;
-
-    // The accent color only tweaks the default light/dark glass themes;
-    // curated themes (clay, ocean, …) carry their own full palette.
-    const theme = resolvedTheme ?? "light";
-    const supportsAccent = theme === "light" || theme === "dark";
-    if (supportsAccent) {
-      const accent = ACCENTS[settings.accent] ?? ACCENTS.indigo;
-      root.style.setProperty("--primary", accent.primary);
-      root.style.setProperty("--ring", accent.primary);
-      root.style.setProperty("--chart-1", accent.primary);
-      root.style.setProperty("--sidebar-primary", accent.primary);
-    } else {
-      root.style.removeProperty("--primary");
-      root.style.removeProperty("--ring");
-      root.style.removeProperty("--chart-1");
-      root.style.removeProperty("--sidebar-primary");
-    }
-  }, [settings, resolvedTheme]);
-
   return { settings, license };
 }
